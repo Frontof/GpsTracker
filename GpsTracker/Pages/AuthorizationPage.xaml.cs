@@ -1,4 +1,5 @@
-﻿using System;
+﻿using GpsTracker.Data;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -23,6 +24,19 @@ namespace GpsTracker.Pages
         public AuthorizationPage()
         {
             InitializeComponent();
+        }
+
+        private void btnEnter_Click(object sender, RoutedEventArgs e)
+        {
+
+            var user = ConnectObject.GetConnect().Users.FirstOrDefault(u => u.UserLogin == TbLogin.Text && u.UserPassword == PbPassword.Password);
+            if (user == null)
+            {
+                MessageBox.Show("Неверный логин или пароль");
+            }
+
+            FrameObject._frameObject.Navigate(new MapPage(user));
+
         }
     }
 }

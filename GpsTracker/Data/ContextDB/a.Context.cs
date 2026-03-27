@@ -13,10 +13,10 @@ namespace GpsTracker.Data.ContextDB
     using System.Data.Entity;
     using System.Data.Entity.Infrastructure;
     
-    public partial class GeoTrackerDBEntities : DbContext
+    public partial class GeoTrackerDBFullEntities : DbContext
     {
-        public GeoTrackerDBEntities()
-            : base("name=GeoTrackerDBEntities")
+        public GeoTrackerDBFullEntities()
+            : base("name=GeoTrackerDBFullEntities")
         {
         }
     
@@ -25,6 +25,14 @@ namespace GpsTracker.Data.ContextDB
             throw new UnintentionalCodeFirstException();
         }
     
-        public virtual DbSet<UserLocations> UserLocations { get; set; }
+        public virtual DbSet<Priorities> Priorities { get; set; }
+        public virtual DbSet<Roles> Roles { get; set; }
+        public virtual DbSet<Tasks> Tasks { get; set; }
+        public virtual DbSet<TaskStatuses> TaskStatuses { get; set; }
+        public virtual DbSet<TaskTypes> TaskTypes { get; set; }
+        public virtual DbSet<TaskUsers> TaskUsers { get; set; }
+        public virtual DbSet<Towers> Towers { get; set; }
+        public virtual DbSet<UserPoint> UserPoint { get; set; }
+        public virtual DbSet<Users> Users { get; set; }
     }
 }

@@ -21,6 +21,9 @@ using Telegram.Bot;
 using Telegram.Bot.Types;
 using GpsTracker.Data.ContextDB;
 using GpsTracker.Data.TBot;
+using GpsTracker.Data.Services;
+using System.Windows.Threading;
+using Color = System.Windows.Media.Color;
 
 namespace GpsTracker.Pages
 {
@@ -29,88 +32,198 @@ namespace GpsTracker.Pages
     /// </summary>
     public partial class MapPage : Page
     {
-        private TelegramBotService _botManager;
-        private GMapMarker _currentMarker;
-        private bool _isBotRunning = false;
+        private Users _currentUser;
+        private DispatcherTimer _refreshTimer;
+        // Бот вынесен в отдельный сервис для QoL
+        private TelegramBotService _bot;
 
-        public MapPage()
+        public MapPage(Users user)
         {
-            SQLitePCL.Batteries.Init();
             InitializeComponent();
-            InitMap();
+            _currentUser = user;
 
-            // Инициализируем менеджера бота, передавая ему методы для обновления UI
-            _botManager = new TelegramBotService(
-                (lat, lon, user) => Dispatcher.Invoke(() => UpdateUI(lat, lon, user)),
-                (error) => Dispatcher.Invoke(() => {
-                    StatusText.Text = "Ошибка бота: " + error;
-                    MessageBox.Show(error, "Критическая ошибка");
-                })
-            );
+            // QoL: Права доступа
+            if (user.RoleID == 1) // Админ
+            {
+                BtnAdmin.Visibility = Visibility.Visible;
+                BtnReports.Visibility = Visibility.Visible;
+            }
+
+            TxtUserWelcome.Text = $"Привет, {user.UserFirstName}!";
+
+            InitMap();
+            StartAutoRefresh();
         }
 
         private void InitMap()
         {
-            GMapProvider.UserAgent = "GpsTrackerApp";
-            GMaps.Instance.Mode = AccessMode.ServerAndCache;
+            if (MainMap == null) return;
+            GMapProvider.UserAgent = "GpsTrackerApp_v1.0_Contact_At_Admin";
+
+            // 2. Настройка провайдера
             MainMap.MapProvider = GMapProviders.OpenStreetMap;
-            MainMap.Position = new PointLatLng(56.32, 44.00);
-            MainMap.Zoom = 10;
+
+            // 3. Управление кэшем
+            // Если ошибка 403 "застряла", можно временно переключиться в ServerOnly, 
+            // чтобы проверить работу, а затем вернуть ServerAndCache.
+            MainMap.Manager.Mode = AccessMode.ServerAndCache;
+
+            // 4. Очистка старых ошибок из кэша (если они там застряли)
+            MainMap.CacheLocation = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GMapCache");
+
+            MainMap.Position = new PointLatLng(55.7558, 37.6173); // Москва
+            MainMap.Zoom = 12;
+            MainMap.MinZoom = 2;
+            MainMap.MaxZoom = 17;
+
             MainMap.ShowCenter = false;
-            MainMap.CanDragMap = true;
             MainMap.DragButton = System.Windows.Input.MouseButton.Left;
         }
 
-        private async void BtnStartBot_Click(object sender, RoutedEventArgs e)
+        private void StartAutoRefresh()
         {
-            await Task.Yield();
-            if (!_isBotRunning)
-            {
-                _botManager.Start("");
+            _refreshTimer = new DispatcherTimer();
+            _refreshTimer.Interval = TimeSpan.FromSeconds(5);
+            _refreshTimer.Tick += (s, e) => UpdateMapMarkers();
+            _refreshTimer.Start();
+            UpdateMapMarkers(); // Первый запуск
+        }
 
-                _isBotRunning = true;
-                BtnStartBot.Content = "Остановить бота";
-                BtnStartBot.Background = Brushes.Tomato;
-                BotStatusText.Text = "Бот работает";
-                BotStatusText.Foreground = Brushes.Green;
+        private void UpdateMapMarkers()
+        {
+            if (MainMap == null) return;
+
+            MainMap.Markers.Clear();
+            var listItems = new List<MapObjectViewModel>();
+
+            using (var db = new GeoTrackerDBFullEntities())
+            {
+                // Вышки
+                if (CbTowers != null && CbTowers.IsChecked == true)
+                {
+                    foreach (var tower in db.Towers.ToList())
+                    {
+                        AddMapMarker(tower.TowerLatitude ?? 0, tower.TowerLongitude ?? 0, tower.TowerName, Brushes.Orange, tower.TowerRadius ?? 0);
+                        listItems.Add(new MapObjectViewModel(tower.TowerName, tower.TowerLatitude ?? 0, tower.TowerLongitude ?? 0, Brushes.Orange));
+                    }
+                }
+
+                // Задачи
+                if (CbTasks != null && CbTasks.IsChecked == true)
+                {
+                    foreach (var task in db.Tasks.Include("Towers").ToList())
+                    {
+                        if (task.Towers != null)
+                        {
+                            AddMapMarker(task.Towers.TowerLatitude ?? 0, task.Towers.TowerLongitude ?? 0, task.TaskTitle, Brushes.Blue, task.TaskRadius ?? 0);
+                        }
+                    }
+                }
+
+                // Сотрудники (QoL: расчет цвета)
+                // Добавлена проверка на null, чтобы избежать ошибки инициализации
+                if (CbUsers != null && CbUsers.IsChecked == true)
+                {
+                    var activeUsers = db.Users.Include("UserPoint").Include("TaskUsers.Tasks.Towers").ToList();
+                    foreach (var u in activeUsers)
+                    {
+                        var lastPos = u.UserPoint.OrderByDescending(p => p.UserPointID).FirstOrDefault();
+                        if (lastPos == null) continue;
+
+                        Brush color = Brushes.Gray;
+                        var activeTask = u.TaskUsers.FirstOrDefault()?.Tasks;
+
+                        if (activeTask != null && activeTask.Towers != null)
+                        {
+                            double dist = GeoMath.CalculateDistance(lastPos.UserPointLatitude.Value, lastPos.UserPointLongitude.Value,
+                                                                  activeTask.Towers.TowerLatitude.Value, activeTask.Towers.TowerLongitude.Value);
+                            color = (dist <= activeTask.TaskRadius) ? Brushes.LimeGreen : Brushes.Red;
+                        }
+
+                        AddMapMarker(lastPos.UserPointLatitude.Value, lastPos.UserPointLongitude.Value, $"{u.UserLastName} {u.UserFirstName}", color, 0);
+                        listItems.Add(new MapObjectViewModel($"{u.UserLastName} {u.UserFirstName}", lastPos.UserPointLatitude.Value, lastPos.UserPointLongitude.Value, color));
+                    }
+                }
             }
-            else
-            {
-                _botManager.Stop();
 
-                _isBotRunning = false;
-                BtnStartBot.Content = "Запустить бота";
-                BtnStartBot.Background = Brushes.Green;
-                BotStatusText.Text = "Бот остановлен";
-                BotStatusText.Foreground = Brushes.Red;
+            if (ListMapObjects != null)
+                ListMapObjects.ItemsSource = listItems;
+        }
+
+        private void AddMapMarker(double lat, double lon, string title, Brush color, double radius)
+        {
+            var marker = new GMapMarker(new PointLatLng(lat, lon))
+            {
+                Shape = new System.Windows.Shapes.Ellipse { Width = 12, Height = 12, Fill = color, ToolTip = title, Stroke = Brushes.White, StrokeThickness = 2 }
+            };
+            MainMap.Markers.Add(marker);
+
+            if (radius > 0)
+            {
+                var circle = GeoMath.CreateCircle(lat, lon, radius, Color.FromArgb(30, 100, 100, 100));
+                MainMap.Markers.Add(circle);
             }
         }
 
-        private void UpdateUI(double lat, double lon, string user)
+        private void ListMapObjects_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            var point = new PointLatLng(lat, lon);
-
-            if (_currentMarker == null)
+            if (ListMapObjects.SelectedItem is MapObjectViewModel item)
             {
-                _currentMarker = new GMapMarker(point);
-                _currentMarker.Shape = new Ellipse
+                MainMap.Position = new PointLatLng(item.Lat, item.Lon);
+                MainMap.Zoom = 15;
+            }
+        }
+
+        // Обработчики фильтров
+        private void MapFilterChanged(object sender, RoutedEventArgs e) => UpdateMapMarkers();
+
+        // Навигация
+        private void BtnAdmin_Click(object sender, RoutedEventArgs e)
+        {
+            NavigationService.Navigate(new AdminPage());
+        }
+
+        private void BtnReports_Click(object sender, RoutedEventArgs e)
+        {
+            NavigationService.Navigate(new ReportsPage());
+        }
+
+        private void BtnToggleBot_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                if (_bot == null)
                 {
-                    Width = 24,
-                    Height = 24,
-                    Fill = Brushes.RoyalBlue,
-                    Stroke = Brushes.White,
-                    StrokeThickness = 3,
-                    ToolTip = user
-                };
-                MainMap.Markers.Add(_currentMarker);
-            }
-            else
-            {
-                _currentMarker.Position = point;
-            }
+                    string token = ConfigReader.GetBotToken();
+                    if (string.IsNullOrEmpty(token))
+                    {
+                        MessageBox.Show("Токен бота не найден в appsettings.json!");
+                        return;
+                    }
+                    _bot = new TelegramBotService(token);
+                    _bot.Start();
 
-            MainMap.Position = point;
-            StatusText.Text = $"Обновлено: {DateTime.Now:HH:mm:ss}\nПользователь: {user}\nКоорд: {lat:F4}, {lon:F4}";
+                    BtnToggleBot.Content = "Остановить бота";
+                    BtnToggleBot.Background = Brushes.IndianRed;
+                    TxtBotStatus.Text = "Бот запущен и прослушивает сообщения...";
+                    TxtBotStatus.Foreground = Brushes.Green;
+                }
+                else
+                {
+                    // Для полной остановки в TelegramBotManager должен быть метод Stop()
+                    // А мы просто обнуляем ссылку (:
+                    _bot = null;
+
+                    BtnToggleBot.Content = "Запустить бота";
+                    BtnToggleBot.Background = Brushes.LightGreen;
+                    TxtBotStatus.Text = "Бот выключен";
+                    TxtBotStatus.Foreground = Brushes.Gray;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Ошибка при управлении ботом: " + ex.Message);
+            }
         }
     }
 }

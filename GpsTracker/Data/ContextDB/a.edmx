@@ -1,0 +1,597 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="3.0" xmlns:edmx="http://schemas.microsoft.com/ado/2009/11/edmx">
+  <!-- EF Runtime content -->
+  <edmx:Runtime>
+    <!-- SSDL content -->
+    <edmx:StorageModels>
+      <Schema Namespace="Хранилище GeoTrackerDBFullModel" Provider="System.Data.SqlClient" ProviderManifestToken="2012" Alias="Self" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm/ssdl">
+        <EntityType Name="Priorities">
+          <Key>
+            <PropertyRef Name="PriorityID" />
+          </Key>
+          <Property Name="PriorityID" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="PriorityTitle" Type="nvarchar" MaxLength="100" />
+        </EntityType>
+        <EntityType Name="Roles">
+          <Key>
+            <PropertyRef Name="RoleID" />
+          </Key>
+          <Property Name="RoleID" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="RoleName" Type="nvarchar" MaxLength="100" />
+        </EntityType>
+        <EntityType Name="Tasks">
+          <Key>
+            <PropertyRef Name="TaskID" />
+          </Key>
+          <Property Name="TaskID" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="TaskTitle" Type="nvarchar" MaxLength="300" />
+          <Property Name="TaskDate" Type="date" />
+          <Property Name="TaskRadius" Type="float" />
+          <Property Name="TaskStatusID" Type="int" Nullable="false" />
+          <Property Name="TaskTypeID" Type="int" Nullable="false" />
+          <Property Name="TowerID" Type="int" Nullable="false" />
+        </EntityType>
+        <EntityType Name="TaskStatuses">
+          <Key>
+            <PropertyRef Name="TaskStatusID" />
+          </Key>
+          <Property Name="TaskStatusID" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="TaskStatusTitle" Type="nvarchar" MaxLength="100" />
+        </EntityType>
+        <EntityType Name="TaskTypes">
+          <Key>
+            <PropertyRef Name="TaskTypeID" />
+          </Key>
+          <Property Name="TaskTypeID" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="TaskTypeTitle" Type="nvarchar" MaxLength="100" />
+          <Property Name="PriorityID" Type="int" Nullable="false" />
+        </EntityType>
+        <EntityType Name="TaskUsers">
+          <Key>
+            <PropertyRef Name="TaskUserID" />
+          </Key>
+          <Property Name="TaskUserID" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="TaskID" Type="int" Nullable="false" />
+          <Property Name="UserID" Type="int" Nullable="false" />
+        </EntityType>
+        <EntityType Name="Towers">
+          <Key>
+            <PropertyRef Name="TowerID" />
+          </Key>
+          <Property Name="TowerID" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="TowerName" Type="nvarchar" MaxLength="100" />
+          <Property Name="TowerLatitude" Type="float" />
+          <Property Name="TowerLongitude" Type="float" />
+          <Property Name="TowerRadius" Type="float" />
+          <Property Name="TowerTitle" Type="nvarchar" MaxLength="300" />
+        </EntityType>
+        <EntityType Name="UserPoint">
+          <Key>
+            <PropertyRef Name="UserPointID" />
+          </Key>
+          <Property Name="UserPointID" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="UserPointLatitude" Type="float" />
+          <Property Name="UserPointLongitude" Type="float" />
+          <Property Name="UserPointDate" Type="date" />
+          <Property Name="UserPointTime" Type="float" />
+          <Property Name="UserID" Type="int" Nullable="false" />
+        </EntityType>
+        <EntityType Name="Users">
+          <Key>
+            <PropertyRef Name="UserID" />
+          </Key>
+          <Property Name="UserID" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="UserLastName" Type="nvarchar" MaxLength="100" Nullable="false" />
+          <Property Name="UserFirstName" Type="nvarchar" MaxLength="100" Nullable="false" />
+          <Property Name="UserPatronymic" Type="nvarchar" MaxLength="100" />
+          <Property Name="UserTelegramID" Type="nvarchar" MaxLength="100" />
+          <Property Name="UserLogin" Type="nvarchar" MaxLength="100" />
+          <Property Name="UserPassword" Type="nvarchar" MaxLength="100" />
+          <Property Name="RoleID" Type="int" Nullable="false" />
+        </EntityType>
+        <Association Name="FK__Tasks__TaskStatu__403A8C7D">
+          <End Role="TaskStatuses" Type="Self.TaskStatuses" Multiplicity="1" />
+          <End Role="Tasks" Type="Self.Tasks" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="TaskStatuses">
+              <PropertyRef Name="TaskStatusID" />
+            </Principal>
+            <Dependent Role="Tasks">
+              <PropertyRef Name="TaskStatusID" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK__Tasks__TaskTypeI__412EB0B6">
+          <End Role="TaskTypes" Type="Self.TaskTypes" Multiplicity="1" />
+          <End Role="Tasks" Type="Self.Tasks" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="TaskTypes">
+              <PropertyRef Name="TaskTypeID" />
+            </Principal>
+            <Dependent Role="Tasks">
+              <PropertyRef Name="TaskTypeID" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK__Tasks__TowerID__4222D4EF">
+          <End Role="Towers" Type="Self.Towers" Multiplicity="1" />
+          <End Role="Tasks" Type="Self.Tasks" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Towers">
+              <PropertyRef Name="TowerID" />
+            </Principal>
+            <Dependent Role="Tasks">
+              <PropertyRef Name="TowerID" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK__TaskTypes__Prior__3D5E1FD2">
+          <End Role="Priorities" Type="Self.Priorities" Multiplicity="1" />
+          <End Role="TaskTypes" Type="Self.TaskTypes" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Priorities">
+              <PropertyRef Name="PriorityID" />
+            </Principal>
+            <Dependent Role="TaskTypes">
+              <PropertyRef Name="PriorityID" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK__TaskUsers__TaskI__4CA06362">
+          <End Role="Tasks" Type="Self.Tasks" Multiplicity="1" />
+          <End Role="TaskUsers" Type="Self.TaskUsers" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Tasks">
+              <PropertyRef Name="TaskID" />
+            </Principal>
+            <Dependent Role="TaskUsers">
+              <PropertyRef Name="TaskID" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK__TaskUsers__UserI__4D94879B">
+          <End Role="Users" Type="Self.Users" Multiplicity="1" />
+          <End Role="TaskUsers" Type="Self.TaskUsers" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Users">
+              <PropertyRef Name="UserID" />
+            </Principal>
+            <Dependent Role="TaskUsers">
+              <PropertyRef Name="UserID" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK__UserPoint__UserI__49C3F6B7">
+          <End Role="Users" Type="Self.Users" Multiplicity="1" />
+          <End Role="UserPoint" Type="Self.UserPoint" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Users">
+              <PropertyRef Name="UserID" />
+            </Principal>
+            <Dependent Role="UserPoint">
+              <PropertyRef Name="UserID" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK__Users__RoleID__46E78A0C">
+          <End Role="Roles" Type="Self.Roles" Multiplicity="1" />
+          <End Role="Users" Type="Self.Users" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Roles">
+              <PropertyRef Name="RoleID" />
+            </Principal>
+            <Dependent Role="Users">
+              <PropertyRef Name="RoleID" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <EntityContainer Name="Хранилище GeoTrackerDBFullModelContainer">
+          <EntitySet Name="Priorities" EntityType="Self.Priorities" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="Roles" EntityType="Self.Roles" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="Tasks" EntityType="Self.Tasks" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="TaskStatuses" EntityType="Self.TaskStatuses" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="TaskTypes" EntityType="Self.TaskTypes" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="TaskUsers" EntityType="Self.TaskUsers" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="Towers" EntityType="Self.Towers" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="UserPoint" EntityType="Self.UserPoint" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="Users" EntityType="Self.Users" Schema="dbo" store:Type="Tables" />
+          <AssociationSet Name="FK__Tasks__TaskStatu__403A8C7D" Association="Self.FK__Tasks__TaskStatu__403A8C7D">
+            <End Role="TaskStatuses" EntitySet="TaskStatuses" />
+            <End Role="Tasks" EntitySet="Tasks" />
+          </AssociationSet>
+          <AssociationSet Name="FK__Tasks__TaskTypeI__412EB0B6" Association="Self.FK__Tasks__TaskTypeI__412EB0B6">
+            <End Role="TaskTypes" EntitySet="TaskTypes" />
+            <End Role="Tasks" EntitySet="Tasks" />
+          </AssociationSet>
+          <AssociationSet Name="FK__Tasks__TowerID__4222D4EF" Association="Self.FK__Tasks__TowerID__4222D4EF">
+            <End Role="Towers" EntitySet="Towers" />
+            <End Role="Tasks" EntitySet="Tasks" />
+          </AssociationSet>
+          <AssociationSet Name="FK__TaskTypes__Prior__3D5E1FD2" Association="Self.FK__TaskTypes__Prior__3D5E1FD2">
+            <End Role="Priorities" EntitySet="Priorities" />
+            <End Role="TaskTypes" EntitySet="TaskTypes" />
+          </AssociationSet>
+          <AssociationSet Name="FK__TaskUsers__TaskI__4CA06362" Association="Self.FK__TaskUsers__TaskI__4CA06362">
+            <End Role="Tasks" EntitySet="Tasks" />
+            <End Role="TaskUsers" EntitySet="TaskUsers" />
+          </AssociationSet>
+          <AssociationSet Name="FK__TaskUsers__UserI__4D94879B" Association="Self.FK__TaskUsers__UserI__4D94879B">
+            <End Role="Users" EntitySet="Users" />
+            <End Role="TaskUsers" EntitySet="TaskUsers" />
+          </AssociationSet>
+          <AssociationSet Name="FK__UserPoint__UserI__49C3F6B7" Association="Self.FK__UserPoint__UserI__49C3F6B7">
+            <End Role="Users" EntitySet="Users" />
+            <End Role="UserPoint" EntitySet="UserPoint" />
+          </AssociationSet>
+          <AssociationSet Name="FK__Users__RoleID__46E78A0C" Association="Self.FK__Users__RoleID__46E78A0C">
+            <End Role="Roles" EntitySet="Roles" />
+            <End Role="Users" EntitySet="Users" />
+          </AssociationSet>
+        </EntityContainer>
+      </Schema>
+    </edmx:StorageModels>
+    <!-- CSDL content -->
+    <edmx:ConceptualModels>
+      <Schema Namespace="GeoTrackerDBFullModel" Alias="Self" annotation:UseStrongSpatialTypes="false" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm">
+        <EntityType Name="Priorities">
+          <Key>
+            <PropertyRef Name="PriorityID" />
+          </Key>
+          <Property Name="PriorityID" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="PriorityTitle" Type="String" MaxLength="100" FixedLength="false" Unicode="true" />
+          <NavigationProperty Name="TaskTypes" Relationship="Self.FK__TaskTypes__Prior__3D5E1FD2" FromRole="Priorities" ToRole="TaskTypes" />
+        </EntityType>
+        <EntityType Name="Roles">
+          <Key>
+            <PropertyRef Name="RoleID" />
+          </Key>
+          <Property Name="RoleID" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="RoleName" Type="String" MaxLength="100" FixedLength="false" Unicode="true" />
+          <NavigationProperty Name="Users" Relationship="Self.FK__Users__RoleID__46E78A0C" FromRole="Roles" ToRole="Users" />
+        </EntityType>
+        <EntityType Name="Tasks">
+          <Key>
+            <PropertyRef Name="TaskID" />
+          </Key>
+          <Property Name="TaskID" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="TaskTitle" Type="String" MaxLength="300" FixedLength="false" Unicode="true" />
+          <Property Name="TaskDate" Type="DateTime" Precision="0" />
+          <Property Name="TaskRadius" Type="Double" />
+          <Property Name="TaskStatusID" Type="Int32" Nullable="false" />
+          <Property Name="TaskTypeID" Type="Int32" Nullable="false" />
+          <Property Name="TowerID" Type="Int32" Nullable="false" />
+          <NavigationProperty Name="TaskStatuses" Relationship="Self.FK__Tasks__TaskStatu__403A8C7D" FromRole="Tasks" ToRole="TaskStatuses" />
+          <NavigationProperty Name="TaskTypes" Relationship="Self.FK__Tasks__TaskTypeI__412EB0B6" FromRole="Tasks" ToRole="TaskTypes" />
+          <NavigationProperty Name="Towers" Relationship="Self.FK__Tasks__TowerID__4222D4EF" FromRole="Tasks" ToRole="Towers" />
+          <NavigationProperty Name="TaskUsers" Relationship="Self.FK__TaskUsers__TaskI__4CA06362" FromRole="Tasks" ToRole="TaskUsers" />
+        </EntityType>
+        <EntityType Name="TaskStatuses">
+          <Key>
+            <PropertyRef Name="TaskStatusID" />
+          </Key>
+          <Property Name="TaskStatusID" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="TaskStatusTitle" Type="String" MaxLength="100" FixedLength="false" Unicode="true" />
+          <NavigationProperty Name="Tasks" Relationship="Self.FK__Tasks__TaskStatu__403A8C7D" FromRole="TaskStatuses" ToRole="Tasks" />
+        </EntityType>
+        <EntityType Name="TaskTypes">
+          <Key>
+            <PropertyRef Name="TaskTypeID" />
+          </Key>
+          <Property Name="TaskTypeID" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="TaskTypeTitle" Type="String" MaxLength="100" FixedLength="false" Unicode="true" />
+          <Property Name="PriorityID" Type="Int32" Nullable="false" />
+          <NavigationProperty Name="Priorities" Relationship="Self.FK__TaskTypes__Prior__3D5E1FD2" FromRole="TaskTypes" ToRole="Priorities" />
+          <NavigationProperty Name="Tasks" Relationship="Self.FK__Tasks__TaskTypeI__412EB0B6" FromRole="TaskTypes" ToRole="Tasks" />
+        </EntityType>
+        <EntityType Name="TaskUsers">
+          <Key>
+            <PropertyRef Name="TaskUserID" />
+          </Key>
+          <Property Name="TaskUserID" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="TaskID" Type="Int32" Nullable="false" />
+          <Property Name="UserID" Type="Int32" Nullable="false" />
+          <NavigationProperty Name="Tasks" Relationship="Self.FK__TaskUsers__TaskI__4CA06362" FromRole="TaskUsers" ToRole="Tasks" />
+          <NavigationProperty Name="Users" Relationship="Self.FK__TaskUsers__UserI__4D94879B" FromRole="TaskUsers" ToRole="Users" />
+        </EntityType>
+        <EntityType Name="Towers">
+          <Key>
+            <PropertyRef Name="TowerID" />
+          </Key>
+          <Property Name="TowerID" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="TowerName" Type="String" MaxLength="100" FixedLength="false" Unicode="true" />
+          <Property Name="TowerLatitude" Type="Double" />
+          <Property Name="TowerLongitude" Type="Double" />
+          <Property Name="TowerRadius" Type="Double" />
+          <Property Name="TowerTitle" Type="String" MaxLength="300" FixedLength="false" Unicode="true" />
+          <NavigationProperty Name="Tasks" Relationship="Self.FK__Tasks__TowerID__4222D4EF" FromRole="Towers" ToRole="Tasks" />
+        </EntityType>
+        <EntityType Name="UserPoint">
+          <Key>
+            <PropertyRef Name="UserPointID" />
+          </Key>
+          <Property Name="UserPointID" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="UserPointLatitude" Type="Double" />
+          <Property Name="UserPointLongitude" Type="Double" />
+          <Property Name="UserPointDate" Type="DateTime" Precision="0" />
+          <Property Name="UserPointTime" Type="Double" />
+          <Property Name="UserID" Type="Int32" Nullable="false" />
+          <NavigationProperty Name="Users" Relationship="Self.FK__UserPoint__UserI__49C3F6B7" FromRole="UserPoint" ToRole="Users" />
+        </EntityType>
+        <EntityType Name="Users">
+          <Key>
+            <PropertyRef Name="UserID" />
+          </Key>
+          <Property Name="UserID" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="UserLastName" Type="String" MaxLength="100" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="UserFirstName" Type="String" MaxLength="100" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="UserPatronymic" Type="String" MaxLength="100" FixedLength="false" Unicode="true" />
+          <Property Name="UserTelegramID" Type="String" MaxLength="100" FixedLength="false" Unicode="true" />
+          <Property Name="UserLogin" Type="String" MaxLength="100" FixedLength="false" Unicode="true" />
+          <Property Name="UserPassword" Type="String" MaxLength="100" FixedLength="false" Unicode="true" />
+          <Property Name="RoleID" Type="Int32" Nullable="false" />
+          <NavigationProperty Name="Roles" Relationship="Self.FK__Users__RoleID__46E78A0C" FromRole="Users" ToRole="Roles" />
+          <NavigationProperty Name="TaskUsers" Relationship="Self.FK__TaskUsers__UserI__4D94879B" FromRole="Users" ToRole="TaskUsers" />
+          <NavigationProperty Name="UserPoint" Relationship="Self.FK__UserPoint__UserI__49C3F6B7" FromRole="Users" ToRole="UserPoint" />
+        </EntityType>
+        <Association Name="FK__TaskTypes__Prior__3D5E1FD2">
+          <End Role="Priorities" Type="Self.Priorities" Multiplicity="1" />
+          <End Role="TaskTypes" Type="Self.TaskTypes" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Priorities">
+              <PropertyRef Name="PriorityID" />
+            </Principal>
+            <Dependent Role="TaskTypes">
+              <PropertyRef Name="PriorityID" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK__Users__RoleID__46E78A0C">
+          <End Role="Roles" Type="Self.Roles" Multiplicity="1" />
+          <End Role="Users" Type="Self.Users" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Roles">
+              <PropertyRef Name="RoleID" />
+            </Principal>
+            <Dependent Role="Users">
+              <PropertyRef Name="RoleID" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK__Tasks__TaskStatu__403A8C7D">
+          <End Role="TaskStatuses" Type="Self.TaskStatuses" Multiplicity="1" />
+          <End Role="Tasks" Type="Self.Tasks" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="TaskStatuses">
+              <PropertyRef Name="TaskStatusID" />
+            </Principal>
+            <Dependent Role="Tasks">
+              <PropertyRef Name="TaskStatusID" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK__Tasks__TaskTypeI__412EB0B6">
+          <End Role="TaskTypes" Type="Self.TaskTypes" Multiplicity="1" />
+          <End Role="Tasks" Type="Self.Tasks" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="TaskTypes">
+              <PropertyRef Name="TaskTypeID" />
+            </Principal>
+            <Dependent Role="Tasks">
+              <PropertyRef Name="TaskTypeID" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK__Tasks__TowerID__4222D4EF">
+          <End Role="Towers" Type="Self.Towers" Multiplicity="1" />
+          <End Role="Tasks" Type="Self.Tasks" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Towers">
+              <PropertyRef Name="TowerID" />
+            </Principal>
+            <Dependent Role="Tasks">
+              <PropertyRef Name="TowerID" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK__TaskUsers__TaskI__4CA06362">
+          <End Role="Tasks" Type="Self.Tasks" Multiplicity="1" />
+          <End Role="TaskUsers" Type="Self.TaskUsers" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Tasks">
+              <PropertyRef Name="TaskID" />
+            </Principal>
+            <Dependent Role="TaskUsers">
+              <PropertyRef Name="TaskID" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK__TaskUsers__UserI__4D94879B">
+          <End Role="Users" Type="Self.Users" Multiplicity="1" />
+          <End Role="TaskUsers" Type="Self.TaskUsers" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Users">
+              <PropertyRef Name="UserID" />
+            </Principal>
+            <Dependent Role="TaskUsers">
+              <PropertyRef Name="UserID" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK__UserPoint__UserI__49C3F6B7">
+          <End Role="Users" Type="Self.Users" Multiplicity="1" />
+          <End Role="UserPoint" Type="Self.UserPoint" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Users">
+              <PropertyRef Name="UserID" />
+            </Principal>
+            <Dependent Role="UserPoint">
+              <PropertyRef Name="UserID" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <EntityContainer Name="GeoTrackerDBFullEntities" annotation:LazyLoadingEnabled="true">
+          <EntitySet Name="Priorities" EntityType="Self.Priorities" />
+          <EntitySet Name="Roles" EntityType="Self.Roles" />
+          <EntitySet Name="Tasks" EntityType="Self.Tasks" />
+          <EntitySet Name="TaskStatuses" EntityType="Self.TaskStatuses" />
+          <EntitySet Name="TaskTypes" EntityType="Self.TaskTypes" />
+          <EntitySet Name="TaskUsers" EntityType="Self.TaskUsers" />
+          <EntitySet Name="Towers" EntityType="Self.Towers" />
+          <EntitySet Name="UserPoint" EntityType="Self.UserPoint" />
+          <EntitySet Name="Users" EntityType="Self.Users" />
+          <AssociationSet Name="FK__TaskTypes__Prior__3D5E1FD2" Association="Self.FK__TaskTypes__Prior__3D5E1FD2">
+            <End Role="Priorities" EntitySet="Priorities" />
+            <End Role="TaskTypes" EntitySet="TaskTypes" />
+          </AssociationSet>
+          <AssociationSet Name="FK__Users__RoleID__46E78A0C" Association="Self.FK__Users__RoleID__46E78A0C">
+            <End Role="Roles" EntitySet="Roles" />
+            <End Role="Users" EntitySet="Users" />
+          </AssociationSet>
+          <AssociationSet Name="FK__Tasks__TaskStatu__403A8C7D" Association="Self.FK__Tasks__TaskStatu__403A8C7D">
+            <End Role="TaskStatuses" EntitySet="TaskStatuses" />
+            <End Role="Tasks" EntitySet="Tasks" />
+          </AssociationSet>
+          <AssociationSet Name="FK__Tasks__TaskTypeI__412EB0B6" Association="Self.FK__Tasks__TaskTypeI__412EB0B6">
+            <End Role="TaskTypes" EntitySet="TaskTypes" />
+            <End Role="Tasks" EntitySet="Tasks" />
+          </AssociationSet>
+          <AssociationSet Name="FK__Tasks__TowerID__4222D4EF" Association="Self.FK__Tasks__TowerID__4222D4EF">
+            <End Role="Towers" EntitySet="Towers" />
+            <End Role="Tasks" EntitySet="Tasks" />
+          </AssociationSet>
+          <AssociationSet Name="FK__TaskUsers__TaskI__4CA06362" Association="Self.FK__TaskUsers__TaskI__4CA06362">
+            <End Role="Tasks" EntitySet="Tasks" />
+            <End Role="TaskUsers" EntitySet="TaskUsers" />
+          </AssociationSet>
+          <AssociationSet Name="FK__TaskUsers__UserI__4D94879B" Association="Self.FK__TaskUsers__UserI__4D94879B">
+            <End Role="Users" EntitySet="Users" />
+            <End Role="TaskUsers" EntitySet="TaskUsers" />
+          </AssociationSet>
+          <AssociationSet Name="FK__UserPoint__UserI__49C3F6B7" Association="Self.FK__UserPoint__UserI__49C3F6B7">
+            <End Role="Users" EntitySet="Users" />
+            <End Role="UserPoint" EntitySet="UserPoint" />
+          </AssociationSet>
+        </EntityContainer>
+      </Schema>
+    </edmx:ConceptualModels>
+    <!-- C-S mapping content -->
+    <edmx:Mappings>
+      <Mapping Space="C-S" xmlns="http://schemas.microsoft.com/ado/2009/11/mapping/cs">
+        <EntityContainerMapping StorageEntityContainer="Хранилище GeoTrackerDBFullModelContainer" CdmEntityContainer="GeoTrackerDBFullEntities">
+          <EntitySetMapping Name="Priorities">
+            <EntityTypeMapping TypeName="GeoTrackerDBFullModel.Priorities">
+              <MappingFragment StoreEntitySet="Priorities">
+                <ScalarProperty Name="PriorityID" ColumnName="PriorityID" />
+                <ScalarProperty Name="PriorityTitle" ColumnName="PriorityTitle" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="Roles">
+            <EntityTypeMapping TypeName="GeoTrackerDBFullModel.Roles">
+              <MappingFragment StoreEntitySet="Roles">
+                <ScalarProperty Name="RoleID" ColumnName="RoleID" />
+                <ScalarProperty Name="RoleName" ColumnName="RoleName" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="Tasks">
+            <EntityTypeMapping TypeName="GeoTrackerDBFullModel.Tasks">
+              <MappingFragment StoreEntitySet="Tasks">
+                <ScalarProperty Name="TaskID" ColumnName="TaskID" />
+                <ScalarProperty Name="TaskTitle" ColumnName="TaskTitle" />
+                <ScalarProperty Name="TaskDate" ColumnName="TaskDate" />
+                <ScalarProperty Name="TaskRadius" ColumnName="TaskRadius" />
+                <ScalarProperty Name="TaskStatusID" ColumnName="TaskStatusID" />
+                <ScalarProperty Name="TaskTypeID" ColumnName="TaskTypeID" />
+                <ScalarProperty Name="TowerID" ColumnName="TowerID" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="TaskStatuses">
+            <EntityTypeMapping TypeName="GeoTrackerDBFullModel.TaskStatuses">
+              <MappingFragment StoreEntitySet="TaskStatuses">
+                <ScalarProperty Name="TaskStatusID" ColumnName="TaskStatusID" />
+                <ScalarProperty Name="TaskStatusTitle" ColumnName="TaskStatusTitle" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="TaskTypes">
+            <EntityTypeMapping TypeName="GeoTrackerDBFullModel.TaskTypes">
+              <MappingFragment StoreEntitySet="TaskTypes">
+                <ScalarProperty Name="TaskTypeID" ColumnName="TaskTypeID" />
+                <ScalarProperty Name="TaskTypeTitle" ColumnName="TaskTypeTitle" />
+                <ScalarProperty Name="PriorityID" ColumnName="PriorityID" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="TaskUsers">
+            <EntityTypeMapping TypeName="GeoTrackerDBFullModel.TaskUsers">
+              <MappingFragment StoreEntitySet="TaskUsers">
+                <ScalarProperty Name="TaskUserID" ColumnName="TaskUserID" />
+                <ScalarProperty Name="TaskID" ColumnName="TaskID" />
+                <ScalarProperty Name="UserID" ColumnName="UserID" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="Towers">
+            <EntityTypeMapping TypeName="GeoTrackerDBFullModel.Towers">
+              <MappingFragment StoreEntitySet="Towers">
+                <ScalarProperty Name="TowerID" ColumnName="TowerID" />
+                <ScalarProperty Name="TowerName" ColumnName="TowerName" />
+                <ScalarProperty Name="TowerLatitude" ColumnName="TowerLatitude" />
+                <ScalarProperty Name="TowerLongitude" ColumnName="TowerLongitude" />
+                <ScalarProperty Name="TowerRadius" ColumnName="TowerRadius" />
+                <ScalarProperty Name="TowerTitle" ColumnName="TowerTitle" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="UserPoint">
+            <EntityTypeMapping TypeName="GeoTrackerDBFullModel.UserPoint">
+              <MappingFragment StoreEntitySet="UserPoint">
+                <ScalarProperty Name="UserPointID" ColumnName="UserPointID" />
+                <ScalarProperty Name="UserPointLatitude" ColumnName="UserPointLatitude" />
+                <ScalarProperty Name="UserPointLongitude" ColumnName="UserPointLongitude" />
+                <ScalarProperty Name="UserPointDate" ColumnName="UserPointDate" />
+                <ScalarProperty Name="UserPointTime" ColumnName="UserPointTime" />
+                <ScalarProperty Name="UserID" ColumnName="UserID" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="Users">
+            <EntityTypeMapping TypeName="GeoTrackerDBFullModel.Users">
+              <MappingFragment StoreEntitySet="Users">
+                <ScalarProperty Name="UserID" ColumnName="UserID" />
+                <ScalarProperty Name="UserLastName" ColumnName="UserLastName" />
+                <ScalarProperty Name="UserFirstName" ColumnName="UserFirstName" />
+                <ScalarProperty Name="UserPatronymic" ColumnName="UserPatronymic" />
+                <ScalarProperty Name="UserTelegramID" ColumnName="UserTelegramID" />
+                <ScalarProperty Name="UserLogin" ColumnName="UserLogin" />
+                <ScalarProperty Name="UserPassword" ColumnName="UserPassword" />
+                <ScalarProperty Name="RoleID" ColumnName="RoleID" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+        </EntityContainerMapping>
+      </Mapping>
+    </edmx:Mappings>
+  </edmx:Runtime>
+  <!-- EF Designer content (DO NOT EDIT MANUALLY BELOW HERE) -->
+  <Designer xmlns="http://schemas.microsoft.com/ado/2009/11/edmx">
+    <Connection>
+      <DesignerInfoPropertySet>
+        <DesignerProperty Name="MetadataArtifactProcessing" Value="EmbedInOutputAssembly" />
+      </DesignerInfoPropertySet>
+    </Connection>
+    <Options>
+      <DesignerInfoPropertySet>
+        <DesignerProperty Name="ValidateOnBuild" Value="true" />
+        <DesignerProperty Name="EnablePluralization" Value="false" />
+        <DesignerProperty Name="IncludeForeignKeysInModel" Value="true" />
+        <DesignerProperty Name="UseLegacyProvider" Value="false" />
+        <DesignerProperty Name="CodeGenerationStrategy" Value="Нет" />
+      </DesignerInfoPropertySet>
+    </Options>
+    <!-- Diagram content (shape and connector positions) -->
+    <Diagrams></Diagrams>
+  </Designer>
+</edmx:Edmx>

@@ -12,13 +12,18 @@ namespace GpsTracker.Data.ContextDB
     using System;
     using System.Collections.Generic;
     
-    public partial class UserLocations
+    public partial class Priorities
     {
-        public int Id { get; set; }
-        public long UserId { get; set; }
-        public string UserName { get; set; }
-        public double Latitude { get; set; }
-        public double Longitude { get; set; }
-        public Nullable<System.DateTime> Timestamp { get; set; }
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2214:DoNotCallOverridableMethodsInConstructors")]
+        public Priorities()
+        {
+            this.TaskTypes = new HashSet<TaskTypes>();
+        }
+    
+        public int PriorityID { get; set; }
+        public string PriorityTitle { get; set; }
+    
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
+        public virtual ICollection<TaskTypes> TaskTypes { get; set; }
     }
 }

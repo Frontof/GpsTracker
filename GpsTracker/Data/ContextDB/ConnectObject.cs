@@ -9,12 +9,12 @@ namespace GpsTracker.Data
 {
     public static class ConnectObject
     {
-        private static GeoTrackerDBEntities s_connect;
+        private static GeoTrackerDBFullEntities s_connect;
 
-        public static GeoTrackerDBEntities GetConnect()
+        public static GeoTrackerDBFullEntities GetConnect()
         {
             if (s_connect == null)
-                s_connect = new GeoTrackerDBEntities();
+                s_connect = new GeoTrackerDBFullEntities();
 
             return s_connect;
         }

@@ -23,6 +23,7 @@ namespace GpsTracker
     {
         public MainWindow()
         {
+            SQLitePCL.Batteries.Init();
             InitializeComponent();
 
             FrameObject._frameObject = MainFrame;

@@ -8,23 +8,65 @@
       mc:Ignorable="d" 
       d:DesignHeight="450" d:DesignWidth="800"
       Title="MapPage">
-    <Grid>
-        <gmap:GMapControl x:Name="MainMap" Zoom="15" MaxZoom="20" MinZoom="2"/>
-        <Border VerticalAlignment="Top" HorizontalAlignment="Right" 
-                Margin="20" Padding="15" Background="#CCFFFFFF" CornerRadius="8">
-            <StackPanel Width="160">
-                <Button x:Name="BtnStartBot" Content="Запустить бота" 
-                        Height="35" Click="BtnStartBot_Click" 
-                        Background="#4CAF50" Foreground="White" FontWeight="Bold"/>
+    <Grid Background="#F5F6F7">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="320"/>
+        </Grid.ColumnDefinitions>
 
-                <TextBlock x:Name="BotStatusText" Text="Бот остановлен" 
-                           Foreground="Red" Margin="0,10,0,0" TextAlignment="Center"/>
+        <!-- Карта -->
+        <gmap:GMapControl x:Name="MainMap" Grid.Column="0" Margin="10" MinZoom="2" MaxZoom="18"/>
 
-                <Separator Margin="0,10"/>
+        <!-- Боковая панель управления -->
+        <Border Grid.Column="1" Background="White" CornerRadius="10,0,0,10" Margin="0,10,10,10">
+            <Grid Margin="15">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <!-- Профиль и Нав -->
+                    <RowDefinition Height="Auto"/>
+                    <!-- Фильтры -->
+                    <RowDefinition Height="*"/>
+                    <!-- Список объектов -->
+                    <RowDefinition Height="Auto"/>
+                    <!-- Бот и отчеты -->
+                </Grid.RowDefinitions>
 
-                <TextBlock x:Name="StatusText" Text="Ожидание данных..." 
-                           TextWrapping="Wrap" FontSize="11"/>
-            </StackPanel>
+                <StackPanel Grid.Row="0" Margin="0,0,0,15">
+                    <TextBlock x:Name="TxtUserWelcome" Text="Добро пожаловать!" FontSize="18" FontWeight="Bold" Foreground="#2C3E50"/>
+                    <UniformGrid Columns="2" Margin="0,10,0,0">
+                        <Button x:Name="BtnAdmin" Content="Админка" Click="BtnAdmin_Click" Visibility="Collapsed" />
+                        <Button x:Name="BtnReports" Content="Отчеты" Click="BtnReports_Click" Visibility="Collapsed" />
+                    </UniformGrid>
+                </StackPanel>
+
+                <GroupBox Grid.Row="1" Header="Видимость слоев" Margin="0,0,0,15" Padding="5">
+                    <StackPanel>
+                        <CheckBox x:Name="CbTowers" Content="Вышки и радиусы" IsChecked="True" Checked="MapFilterChanged" Unchecked="MapFilterChanged"/>
+                        <CheckBox x:Name="CbTasks" Content="Задачи и цели" IsChecked="True" Checked="MapFilterChanged" Unchecked="MapFilterChanged"/>
+                        <CheckBox x:Name="CbUsers" Content="Сотрудники" IsChecked="True" Checked="MapFilterChanged" Unchecked="MapFilterChanged"/>
+                    </StackPanel>
+                </GroupBox>
+
+                <GroupBox Grid.Row="2" Header="Объекты (Нажмите для перехода)">
+                    <ListBox x:Name="ListMapObjects" SelectionChanged="ListMapObjects_SelectionChanged" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="#EEE" BorderThickness="0,0,0,1" Padding="5">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse Width="10" Height="10" Fill="{Binding StatusColor}" Margin="0,0,8,0"/>
+                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </GroupBox>
+
+                <StackPanel Grid.Row="3" Margin="0,10,0,0">
+                    <Button x:Name="BtnToggleBot" Content="Запустить бота" Click="BtnToggleBot_Click" Background="#27AE60" Foreground="White" Height="40"/>
+                    <TextBlock x:Name="TxtBotStatus" Text="Бот выключен" FontSize="10" Foreground="Gray" TextAlignment="Center" Margin="0,5"/>
+                </StackPanel>
+            </Grid>
         </Border>
     </Grid>
 </Page>
