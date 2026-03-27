@@ -33,6 +33,7 @@ namespace GpsTracker.Pages
             if (user == null)
             {
                 MessageBox.Show("Неверный логин или пароль");
+                return;
             }
 
             FrameObject._frameObject.Navigate(new MapPage(user));

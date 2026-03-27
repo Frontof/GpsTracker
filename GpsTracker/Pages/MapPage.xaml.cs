@@ -34,7 +34,6 @@ namespace GpsTracker.Pages
     {
         private Users _currentUser;
         private DispatcherTimer _refreshTimer;
-        // Бот вынесен в отдельный сервис для QoL
         private TelegramBotService _bot;
 
         public MapPage(Users user)
@@ -42,7 +41,6 @@ namespace GpsTracker.Pages
             InitializeComponent();
             _currentUser = user;
 
-            // QoL: Права доступа
             if (user.RoleID == 1) // Админ
             {
                 BtnAdmin.Visibility = Visibility.Visible;
@@ -64,8 +62,6 @@ namespace GpsTracker.Pages
             MainMap.MapProvider = GMapProviders.OpenStreetMap;
 
             // 3. Управление кэшем
-            // Если ошибка 403 "застряла", можно временно переключиться в ServerOnly, 
-            // чтобы проверить работу, а затем вернуть ServerAndCache.
             MainMap.Manager.Mode = AccessMode.ServerAndCache;
 
             // 4. Очистка старых ошибок из кэша (если они там застряли)
@@ -120,7 +116,6 @@ namespace GpsTracker.Pages
                     }
                 }
 
-                // Сотрудники (QoL: расчет цвета)
                 // Добавлена проверка на null, чтобы избежать ошибки инициализации
                 if (CbUsers != null && CbUsers.IsChecked == true)
                 {
