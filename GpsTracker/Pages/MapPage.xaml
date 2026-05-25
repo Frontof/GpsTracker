@@ -34,7 +34,7 @@
                 <StackPanel Grid.Row="0" Margin="0,0,0,15">
                     <TextBlock x:Name="TxtUserWelcome" Text="Добро пожаловать!" FontSize="18" FontWeight="Bold" Foreground="#2C3E50"/>
                     <UniformGrid Columns="2" Margin="0,10,0,0">
-                        <Button x:Name="BtnAdmin" Content="Админка" Click="BtnAdmin_Click" Visibility="Collapsed" />
+                        <Button x:Name="BtnAdmin" Content="Управление" Click="BtnAdmin_Click" Visibility="Collapsed" />
                         <Button x:Name="BtnReports" Content="Отчеты" Click="BtnReports_Click" Visibility="Collapsed" />
                     </UniformGrid>
                 </StackPanel>

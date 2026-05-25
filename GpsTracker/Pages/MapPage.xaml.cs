@@ -118,24 +118,67 @@ namespace GpsTracker.Pages
 
                 if (CbUsers != null && CbUsers.IsChecked == true)
                 {
-                    var activeUsers = db.Users.Include("UserPoint").Include("TaskUsers.Tasks.Towers").ToList();
+                    // Загружаем пользователей и все необходимые связи
+                    var activeUsers = db.Users
+                        .Include("UserPoint")
+                        .Include("TaskUsers.Tasks.Towers")
+                        .ToList();
+
                     foreach (var u in activeUsers)
                     {
-                        var lastPos = u.UserPoint.OrderByDescending(p => p.UserPointID).FirstOrDefault();
+                        // Берем последнюю запись
+                        var lastPos = u.UserPoint.OrderByDescending(p => p.UserPointDate).FirstOrDefault();
+
+                        // Если координат вообще нет — серый
                         if (lastPos == null) continue;
 
                         Brush color = Brushes.Gray;
-                        var activeTask = u.TaskUsers.FirstOrDefault()?.Tasks;
 
-                        if (activeTask != null && activeTask.Towers != null)
+                        // ПРОВЕРКА АКТУАЛЬНОСТИ ДАННЫХ (например, если нет обновлений дольше 10 минут)
+                        bool isDataStale = (DateTime.Now - (lastPos.UserPointDate ?? DateTime.MinValue)).TotalMinutes > 10;
+
+                        if (isDataStale)
                         {
-                            double dist = GeoMath.CalculateDistance(lastPos.UserPointLatitude.Value, lastPos.UserPointLongitude.Value,
-                                                                  activeTask.Towers.TowerLatitude.Value, activeTask.Towers.TowerLongitude.Value);
-                            color = (dist <= activeTask.TaskRadius) ? Brushes.LimeGreen : Brushes.Red;
+                            color = Brushes.Gray; // Данные устарели, трансляция выключена или бот молчит
+                        }
+                        else
+                        {
+                            // Ищем ближайшую активную задачу
+                            var activeAssignments = u.TaskUsers
+                                .Where(tu => tu.Tasks != null && (tu.Tasks.TaskStatusID == 1 || tu.Tasks.TaskStatusID == 2))
+                                .ToList();
+
+                            if (activeAssignments.Any())
+                            {
+                                var nearestTask = activeAssignments
+                                    .Where(tu => tu.Tasks.Towers != null && tu.Tasks.Towers.TowerLatitude.HasValue)
+                                    .OrderBy(tu => GeoMath.CalculateDistance(
+                                        lastPos.UserPointLatitude.Value,
+                                        lastPos.UserPointLongitude.Value,
+                                        tu.Tasks.Towers.TowerLatitude.Value,
+                                        tu.Tasks.Towers.TowerLongitude.Value))
+                                    .FirstOrDefault();
+
+                                if (nearestTask != null)
+                                {
+                                    double dist = GeoMath.CalculateDistance(
+                                        lastPos.UserPointLatitude.Value,
+                                        lastPos.UserPointLongitude.Value,
+                                        nearestTask.Tasks.Towers.TowerLatitude.Value,
+                                        nearestTask.Tasks.Towers.TowerLongitude.Value);
+
+                                    double radius = nearestTask.Tasks.TaskRadius ?? 0;
+
+                                    color = (dist <= radius) ? Brushes.LimeGreen : Brushes.Red;
+                                }
+                            }
                         }
 
-                        AddMapMarker(lastPos.UserPointLatitude.Value, lastPos.UserPointLongitude.Value, $"{u.UserLastName} {u.UserFirstName}", color, 0);
-                        listItems.Add(new MapObjectViewModel($"{u.UserLastName} {u.UserFirstName}", lastPos.UserPointLatitude.Value, lastPos.UserPointLongitude.Value, color));
+                        AddMapMarker(lastPos.UserPointLatitude.Value, lastPos.UserPointLongitude.Value,
+                                     $"{u.UserLastName} {u.UserFirstName}", color, 0);
+
+                        listItems.Add(new MapObjectViewModel($"{u.UserLastName} {u.UserFirstName}",
+                                      lastPos.UserPointLatitude.Value, lastPos.UserPointLongitude.Value, color));
                     }
                 }
             }

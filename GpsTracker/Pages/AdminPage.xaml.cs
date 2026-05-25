@@ -1,29 +1,16 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Data.Entity;
+using System.Data.Entity; // Обеспечивает работу метода .Load()
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
 using GpsTracker.Data;
 using GpsTracker.Data.ContextDB;
 
 namespace GpsTracker.Pages
 {
-    /// <summary>
-    /// Логика взаимодействия для AdminPage.xaml
-    /// </summary>
     public partial class AdminPage : Page
     {
-        // Контекст БД
         private GeoTrackerDBFullEntities _db = new GeoTrackerDBFullEntities();
 
         public AdminPage()
@@ -42,24 +29,33 @@ namespace GpsTracker.Pages
             {
                 _db = new GeoTrackerDBFullEntities();
 
-                // Загружаем данные в DataGrid
-                dgUsers.ItemsSource = _db.Users.ToList();
-                dgTowers.ItemsSource = _db.Towers.ToList();
+                // 1. Загружаем данные в контекст памяти с помощью .Load()
+                _db.Users.Load();
+                _db.Towers.Load();
+                _db.TaskTypes.Load();
+                _db.Tasks.Include(t => t.TaskStatuses).Include(t => t.TaskTypes).Include(t => t.Towers).Load();
 
-                var tasks = _db.Tasks.Include(t => t.TaskStatuses).Include(t => t.TaskTypes).Include(t => t.Towers).ToList();
-                dgTasks.ItemsSource = tasks;
-                dgAssignTasks.ItemsSource = tasks.OrderByDescending(t => t.TaskDate).ToList();
+                // 2. Привязываем таблицы к Local.ToBindingList() для автоматического отслеживания изменений
+                dgUsers.ItemsSource = _db.Users.Local.ToBindingList();
+                dgTowers.ItemsSource = _db.Towers.Local.ToBindingList();
+                dgTaskTypes.ItemsSource = _db.TaskTypes.Local.ToBindingList();
+                dgTasks.ItemsSource = _db.Tasks.Local.ToBindingList();
 
-                // Справочники для комбобоксов
+                // Вкладка назначений (только чтение - можно оставить обычный список)
+                dgAssignTasks.ItemsSource = _db.Tasks.Local.OrderByDescending(t => t.TaskDate).ToList();
+
+                // 3. Заполнение справочников для выпадающих списков (ComboBoxColumn)
                 colTaskType.ItemsSource = _db.TaskTypes.ToList();
                 colTower.ItemsSource = _db.Towers.ToList();
+                colPriority.ItemsSource = _db.Priorities.ToList();     // Для новой вкладки типов задач
+                colUserRole.ItemsSource = _db.Roles.ToList();         // Для выбора роли пользователя
 
-                // Добавляем справочник статусов для таблицы задач
                 if (dgTasks.Columns.FirstOrDefault(c => c.Header.ToString() == "Статус") is DataGridComboBoxColumn colStatus)
                 {
                     colStatus.ItemsSource = _db.TaskStatuses.ToList();
                 }
 
+                // Выпадающий список сотрудников для назначений
                 cbEmployees.ItemsSource = _db.Users.ToList().Select(u => new
                 {
                     u.UserID,
@@ -68,39 +64,61 @@ namespace GpsTracker.Pages
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Ошибка загрузки: " + ex.Message);
+                MessageBox.Show("Ошибка загрузки данных: " + ex.Message, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
-        // Сохранение
+        // Кнопка общего сохранения изменений
         private void BtnSave_Click(object sender, RoutedEventArgs e)
         {
             try
             {
                 _db.SaveChanges();
                 MessageBox.Show("Все изменения успешно сохранены в базе данных!", "Успех", MessageBoxButton.OK, MessageBoxImage.Information);
-                LoadAllData(); // Перегружаем, чтобы обновить ID новых записей
+                LoadAllData();
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Ошибка при сохранении: " + ex.Message);
+                MessageBox.Show("Ошибка при сохранении: " + ex.InnerException?.Message ?? ex.Message, "Ошибка сохранения", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
-        // Настройка параметров для новой строки в задачах
-        private void dgTasks_AddingNewItem(object sender, AddingNewItemEventArgs e)
+        private void dgTasks_InitializingNewItem(object sender, InitializingNewItemEventArgs e)
         {
-            var newTask = new Tasks
+            if (e.NewItem is Tasks newTask)
             {
-                TaskDate = DateTime.Today,
-                TaskStatusID = 1, // По умолчанию "Новая"
-                TaskRadius = 500
-            };
-            _db.Tasks.Add(newTask); // Сразу добавляем в контекст
-            e.NewItem = newTask;
+                newTask.TaskDate = DateTime.Today;
+                newTask.TaskStatusID = 1; // По умолчанию "Новая"
+                newTask.TaskRadius = 500;
+            }
         }
 
-        // Удаление
+        private void dgUsers_InitializingNewItem(object sender, InitializingNewItemEventArgs e)
+        {
+            if (e.NewItem is Users newUser)
+            {
+                newUser.RoleID = 2;
+            }
+        }
+
+        private void dgTowers_InitializingNewItem(object sender, InitializingNewItemEventArgs e)
+        {
+            if (e.NewItem is Towers newTower)
+            {
+                newTower.TowerRadius = 1000; // Дефолтный радиус для вышки
+            }
+        }
+
+        private void dgTaskTypes_InitializingNewItem(object sender, InitializingNewItemEventArgs e)
+        {
+            if (e.NewItem is TaskTypes newTaskType)
+            {
+                newTaskType.PriorityID = 1; // По умолчанию низкий
+            }
+        }
+
+        // --- УДАЛЕНИЕ ЗАПИСЕЙ ---
+
         private void BtnDeleteUser_Click(object sender, RoutedEventArgs e)
         {
             if (dgUsers.SelectedItem is Users user)
@@ -121,6 +139,16 @@ namespace GpsTracker.Pages
             }
         }
 
+        private void BtnDeleteTaskType_Click(object sender, RoutedEventArgs e)
+        {
+            if (dgTaskTypes.SelectedItem is TaskTypes taskType)
+            {
+                _db.TaskTypes.Remove(taskType);
+                _db.SaveChanges();
+                LoadAllData();
+            }
+        }
+
         private void BtnDeleteTask_Click(object sender, RoutedEventArgs e)
         {
             if (dgTasks.SelectedItem is Tasks task)
@@ -131,7 +159,8 @@ namespace GpsTracker.Pages
             }
         }
 
-        // Назначения
+        // --- НАЗНАЧЕНИЯ НА ЗАДАЧУ ---
+
         private void DgAssignTasks_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (dgAssignTasks.SelectedItem is Tasks selectedTask)
@@ -174,12 +203,11 @@ namespace GpsTracker.Pages
             if (!_db.TaskUsers.Any(tu => tu.TaskID == task.TaskID && tu.UserID == uid))
             {
                 _db.TaskUsers.Add(new TaskUsers { TaskID = task.TaskID, UserID = uid });
-                _db.SaveChanges(); // Сохраняем модальное действие
+                _db.SaveChanges();
                 LoadAssignedUsers(task.TaskID);
             }
         }
 
-        // Кнопка "-" (Удалить назначение сотрудника)
         private void BtnUnassignUser_Click(object sender, RoutedEventArgs e)
         {
             if (!(dgAssignTasks.SelectedItem is Tasks task) || lbAssignedUsers.SelectedValue == null)

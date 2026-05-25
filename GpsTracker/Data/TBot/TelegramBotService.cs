@@ -140,7 +140,7 @@ namespace GpsTracker.Data.TBot
                                     ? task.TaskTypes.Priorities.PriorityTitle
                                     : "Не указан";
 
-                                sb.AppendLine($"<b>Задача {counter}</b> ({task.TaskTitle})");
+                                sb.AppendLine($"<b>Задача {counter}</b>: {task.TaskTitle}");
                                 sb.AppendLine($"Тип задачи: {taskTypeTitle}");
                                 sb.AppendLine($"Приоритет: {priorityTitle}");
                                 sb.AppendLine($"Объект: {towerName}");
@@ -177,7 +177,7 @@ namespace GpsTracker.Data.TBot
                             foreach (var assignment in activeAssignments)
                             {
                                 string taskName = assignment.Tasks.TaskTitle ?? $"Задача №{assignment.Tasks.TaskID}";
-                                // Передаем ID задачи в callback data (например, confirm_15)
+                                // Передаем ID задачи в callback data 
                                 inlineButtons.Add(new[] { InlineKeyboardButton.WithCallbackData(taskName, $"confirm_{assignment.Tasks.TaskID}") });
                             }
 
@@ -195,41 +195,114 @@ namespace GpsTracker.Data.TBot
                     }
                 }
 
-                // 4. Обработка входящей локации (как одиночной, так и Live Location)
+                // 4. Обработка входящей локации
                 if (message.Location != null)
                 {
-                    // Сохраняем точку в историю перемещений
-                    var newPoint = new UserPoint
+                    DateTime today = DateTime.Today; // Получаем 00:00:00 сегодняшнего дня
+
+                    // Ищем запись локации пользователя именно за СЕГОДНЯШНИЙ день
+                    var existingPoint = db.UserPoint.FirstOrDefault(up =>
+                        up.UserID == user.UserID &&
+                        up.UserPointDate >= today);
+
+                    double minutesSinceLastUpdate = 0;
+
+                    // Если запись за сегодня уже есть, считаем сколько минут прошло с прошлого пинга
+                    if (existingPoint != null && existingPoint.UserPointDate.HasValue)
                     {
-                        UserID = user.UserID,
-                        UserPointLatitude = message.Location.Latitude,
-                        UserPointLongitude = message.Location.Longitude,
-                        UserPointDate = DateTime.Now
-                    };
-                    db.UserPoint.Add(newPoint);
+                        TimeSpan diff = DateTime.Now - existingPoint.UserPointDate.Value;
+                        minutesSinceLastUpdate = diff.TotalMinutes;
+                    }
 
-                    // Проверка прибытия на Новую задачу (Статус 1 -> 2)
-                    var taskToStart = db.TaskUsers.FirstOrDefault(tu =>
-                        tu.UserID == user.UserID && tu.Tasks.TaskStatusID == 1);
+                    // Ищем активные задачи (Статус 1 или 2)
+                    var activeTasks = db.TaskUsers
+                        .Where(tu =>
+                            tu.UserID == user.UserID &&
+                            (tu.Tasks.TaskStatusID == 1 || tu.Tasks.TaskStatusID == 2) &&
+                            tu.Tasks.TowerID != null)
+                        .ToList();
 
-                    if (taskToStart != null && taskToStart.Tasks.TowerID != null)
+                    if (activeTasks.Any())
                     {
-                        var tower = taskToStart.Tasks.Towers;
+                        TaskUsers nearestTask = null;
+                        double nearestDistance = double.MaxValue;
 
-                        // Используем статический класс GeoMath
-                        double distance = GeoMath.CalculateDistance(
-                            message.Location.Latitude,
-                            message.Location.Longitude,
-                            tower.TowerLatitude ?? 0,
-                            tower.TowerLongitude ?? 0);
-
-                        if (distance <= (taskToStart.Tasks.TaskRadius ?? 500))
+                        // Ищем ближайшую задачу
+                        foreach (var taskUser in activeTasks)
                         {
-                            taskToStart.Tasks.TaskStatusID = 2; // Статус "В процессе"
-                            await botClient.SendMessage(chatId,
-                                $"📍 Вы прибыли на место ({taskToStart.Tasks.TaskTitle})! Статус изменен на 'В процессе'.",
-                                cancellationToken: cancellationToken);
+                            var tower = taskUser.Tasks.Towers;
+
+                            if (tower == null || !tower.TowerLatitude.HasValue || !tower.TowerLongitude.HasValue)
+                                continue;
+
+                            double distance = GeoMath.CalculateDistance(
+                                message.Location.Latitude,
+                                message.Location.Longitude,
+                                tower.TowerLatitude.Value,
+                                tower.TowerLongitude.Value);
+
+                            if (distance < nearestDistance)
+                            {
+                                nearestDistance = distance;
+                                nearestTask = taskUser;
+                            }
                         }
+
+                        // Проверяем радиус только у ближайшей задачи
+                        if (nearestTask != null)
+                        {
+                            double allowedRadius = nearestTask.Tasks.TaskRadius ?? 500;
+
+                            // Если пользователь находится в радиусе задачи
+                            if (nearestDistance <= allowedRadius)
+                            {
+                                // Если это первое прибытие (Статус 1 -> 2)
+                                if (nearestTask.Tasks.TaskStatusID == 1)
+                                {
+                                    nearestTask.Tasks.TaskStatusID = 2; // "В процессе"
+                                    string towerName = nearestTask.Tasks.Towers?.TowerName ?? "Не указан";
+
+                                    await botClient.SendMessage(
+                                        chatId,
+                                        $"📍 Вы прибыли.\n" +
+                                        $"Объект: {towerName}\n" +
+                                        $"Задача: {nearestTask.Tasks.TaskTitle}\n" +
+                                        $"Расстояние до объекта: {Math.Round(nearestDistance)} м\n" +
+                                        $"Статус изменен на 'В процессе'. Начат учет времени за сегодня ⏱.",
+                                        cancellationToken: cancellationToken);
+                                }
+
+                                // НАЧИСЛЕНИЕ ВРЕМЕНИ (внутри сегодняшнего дня)
+                                // Добавляем время, только если это не первая локация за день и интервал между пингами адекватный (меньше часа)
+                                if (existingPoint != null && minutesSinceLastUpdate > 0 && minutesSinceLastUpdate < 60)
+                                {
+                                    // Безопасное прибавление с защитой от null в БД (?? 0)
+                                    existingPoint.UserPointTime = (existingPoint.UserPointTime ?? 0) + (float)minutesSinceLastUpdate;
+                                }
+                            }
+                        }
+                    }
+
+                    // СОХРАНЕНИЕ / ОБНОВЛЕНИЕ В БД
+                    if (existingPoint != null)
+                    {
+                        // Если строка за сегодня уже существует — обновляем текущие координаты и время пинга
+                        existingPoint.UserPointLatitude = message.Location.Latitude;
+                        existingPoint.UserPointLongitude = message.Location.Longitude;
+                        existingPoint.UserPointDate = DateTime.Now;
+                    }
+                    else
+                    {
+                        // Если записи за сегодня ЕЩЕ НЕТ (наступил новый день) — создаем НОВУЮ строку в таблице
+                        var newPoint = new UserPoint
+                        {
+                            UserID = user.UserID,
+                            UserPointLatitude = message.Location.Latitude,
+                            UserPointLongitude = message.Location.Longitude,
+                            UserPointDate = DateTime.Now,
+                            UserPointTime = 0 // Начинаем отсчет минут для нового дня с нуля
+                        };
+                        db.UserPoint.Add(newPoint);
                     }
 
                     db.SaveChanges();

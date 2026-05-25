@@ -4,7 +4,7 @@
   <edmx:Runtime>
     <!-- SSDL content -->
     <edmx:StorageModels>
-      <Schema Namespace="Хранилище GeoTrackerDBFullModel" Provider="System.Data.SqlClient" ProviderManifestToken="2012" Alias="Self" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm/ssdl">
+    <Schema Namespace="Хранилище GeoTrackerDBFullModel" Provider="System.Data.SqlClient" ProviderManifestToken="2012" Alias="Self" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm/ssdl">
         <EntityType Name="Priorities">
           <Key>
             <PropertyRef Name="PriorityID" />
@@ -72,7 +72,7 @@
           <Property Name="UserPointID" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
           <Property Name="UserPointLatitude" Type="float" />
           <Property Name="UserPointLongitude" Type="float" />
-          <Property Name="UserPointDate" Type="date" />
+          <Property Name="UserPointDate" Type="datetime" />
           <Property Name="UserPointTime" Type="float" />
           <Property Name="UserID" Type="int" Nullable="false" />
         </EntityType>
@@ -161,7 +161,7 @@
             </Dependent>
           </ReferentialConstraint>
         </Association>
-        <Association Name="FK__UserPoint__UserI__49C3F6B7">
+        <Association Name="FK__UserPoint__UserI__5CD6CB2B">
           <End Role="Users" Type="Self.Users" Multiplicity="1" />
           <End Role="UserPoint" Type="Self.UserPoint" Multiplicity="*" />
           <ReferentialConstraint>
@@ -219,7 +219,7 @@
             <End Role="Users" EntitySet="Users" />
             <End Role="TaskUsers" EntitySet="TaskUsers" />
           </AssociationSet>
-          <AssociationSet Name="FK__UserPoint__UserI__49C3F6B7" Association="Self.FK__UserPoint__UserI__49C3F6B7">
+          <AssociationSet Name="FK__UserPoint__UserI__5CD6CB2B" Association="Self.FK__UserPoint__UserI__5CD6CB2B">
             <End Role="Users" EntitySet="Users" />
             <End Role="UserPoint" EntitySet="UserPoint" />
           </AssociationSet>
@@ -228,8 +228,7 @@
             <End Role="Users" EntitySet="Users" />
           </AssociationSet>
         </EntityContainer>
-      </Schema>
-    </edmx:StorageModels>
+      </Schema></edmx:StorageModels>
     <!-- CSDL content -->
     <edmx:ConceptualModels>
       <Schema Namespace="GeoTrackerDBFullModel" Alias="Self" annotation:UseStrongSpatialTypes="false" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm">
@@ -312,7 +311,7 @@
           <Property Name="UserPointID" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
           <Property Name="UserPointLatitude" Type="Double" />
           <Property Name="UserPointLongitude" Type="Double" />
-          <Property Name="UserPointDate" Type="DateTime" Precision="0" />
+          <Property Name="UserPointDate" Type="DateTime" Precision="3" />
           <Property Name="UserPointTime" Type="Double" />
           <Property Name="UserID" Type="Int32" Nullable="false" />
           <NavigationProperty Name="Users" Relationship="Self.FK__UserPoint__UserI__49C3F6B7" FromRole="UserPoint" ToRole="Users" />

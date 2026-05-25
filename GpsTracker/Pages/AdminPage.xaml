@@ -5,7 +5,7 @@
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
       xmlns:local="clr-namespace:GpsTracker.Pages"
       mc:Ignorable="d" 
-      d:DesignHeight="450" d:DesignWidth="800"
+      d:DesignHeight="500" d:DesignWidth="900"
       Title="AdminPage" Loaded="Page_Loaded">
 
     <Grid Background="White">
@@ -14,7 +14,6 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- Шапка с кнопкой Назад -->
         <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="10,10,10,0">
             <Button Content="← Назад" Click="BtnBack_Click" Width="80" Height="30" Background="#F5F6F7" BorderBrush="#DDD"/>
             <TextBlock Text="Панель администратора" VerticalAlignment="Center" Margin="15,0,0,0" FontSize="18" FontWeight="Bold" Foreground="#2C3E50"/>
@@ -22,7 +21,6 @@
 
         <TabControl Grid.Row="1" Margin="10">
 
-            <!-- 1. ВКЛАДКА: СОТРУДНИКИ -->
             <TabItem Header="Сотрудники">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -30,12 +28,18 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <DataGrid x:Name="dgUsers" AutoGenerateColumns="False" CanUserAddRows="True" Margin="5">
+                    <DataGrid x:Name="dgUsers" AutoGenerateColumns="False" CanUserAddRows="True" Margin="5" InitializingNewItem="dgUsers_InitializingNewItem">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Имя" Binding="{Binding UserFirstName}" Width="*"/>
                             <DataGridTextColumn Header="Фамилия" Binding="{Binding UserLastName}" Width="*"/>
+                            <DataGridTextColumn Header="Отчество" Binding="{Binding UserPatronymic}" Width="*"/>
                             <DataGridTextColumn Header="Логин" Binding="{Binding UserLogin}" Width="*"/>
+                            <DataGridTextColumn Header="Пароль" Binding="{Binding UserPassword}" Width="*"/>
                             <DataGridTextColumn Header="Telegram ID" Binding="{Binding UserTelegramID}" Width="*"/>
+                            <DataGridComboBoxColumn Header="Роль" x:Name="colUserRole"
+                                                    SelectedValueBinding="{Binding RoleID}"
+                                                    DisplayMemberPath="RoleName"
+                                                    SelectedValuePath="RoleID" Width="120"/>
                         </DataGrid.Columns>
                     </DataGrid>
 
@@ -46,7 +50,6 @@
                 </Grid>
             </TabItem>
 
-            <!-- 2. ВКЛАДКА: ВЫШКИ (Объекты) -->
             <TabItem Header="Вышки (Объекты)">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -54,10 +57,11 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <DataGrid x:Name="dgTowers" AutoGenerateColumns="False" CanUserAddRows="True" Margin="5">
+                    <DataGrid x:Name="dgTowers" AutoGenerateColumns="False" CanUserAddRows="True" Margin="5" InitializingNewItem="dgTowers_InitializingNewItem">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Название" Binding="{Binding TowerName}" Width="100"/>
                             <DataGridTextColumn Header="Доп. Информация" Binding="{Binding TowerTitle}" Width="*"/>
+                            <DataGridTextColumn Header="Радиус" Binding="{Binding TowerRadius}" Width="*"/>
                             <DataGridTextColumn Header="Широта" Binding="{Binding TowerLatitude}" Width="80"/>
                             <DataGridTextColumn Header="Долгота" Binding="{Binding TowerLongitude}" Width="80"/>
                         </DataGrid.Columns>
@@ -70,7 +74,30 @@
                 </Grid>
             </TabItem>
 
-            <!-- 3. ВКЛАДКА: ЗАДАЧИ -->
+            <TabItem Header="Типы задач">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <DataGrid x:Name="dgTaskTypes" AutoGenerateColumns="False" CanUserAddRows="True" Margin="5" InitializingNewItem="dgTaskTypes_InitializingNewItem">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Название типа задачи" Binding="{Binding TaskTypeTitle}" Width="*"/>
+                            <DataGridComboBoxColumn Header="Приоритет" x:Name="colPriority"
+                                                    SelectedValueBinding="{Binding PriorityID}"
+                                                    DisplayMemberPath="PriorityTitle"
+                                                    SelectedValuePath="PriorityID" Width="200"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="5">
+                        <Button Content="Сохранить изменения" Click="BtnSave_Click" Width="160" Margin="0,0,10,0" Background="#FF4CAF50" Foreground="White"/>
+                        <Button Content="Удалить тип задачи" Click="BtnDeleteTaskType_Click" Background="#FFE26B6B" Width="160"/>
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+
             <TabItem Header="Создание задач">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -79,11 +106,10 @@
                     </Grid.RowDefinitions>
 
                     <DataGrid x:Name="dgTasks" AutoGenerateColumns="False" CanUserAddRows="True" 
-                              AddingNewItem="dgTasks_AddingNewItem" Margin="5">
+                              InitializingNewItem="dgTasks_InitializingNewItem" Margin="5">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Название" Binding="{Binding TaskTitle}" Width="*"/>
 
-                            <!-- Добавлен статус задачи -->
                             <DataGridComboBoxColumn Header="Статус" x:Name="colTaskStatus"
                                                     SelectedValueBinding="{Binding TaskStatusID}"
                                                     DisplayMemberPath="TaskStatusTitle"
@@ -123,7 +149,6 @@
                 </Grid>
             </TabItem>
 
-            <!-- 4. ВКЛАДКА: НАЗНАЧЕНИЯ -->
             <TabItem Header="Назначение сотрудников">
                 <Grid Margin="5">
                     <Grid.ColumnDefinitions>
@@ -156,7 +181,6 @@
                                 </Grid.ColumnDefinitions>
                                 <ComboBox x:Name="cbEmployees" Grid.Column="0" Margin="0,0,5,0" 
                                           DisplayMemberPath="UserFullName" SelectedValuePath="UserID" VerticalAlignment="Center"/>
-                                <!-- Добавлены кнопки "+" и "-" -->
                                 <Button x:Name="btnAssignUser" Grid.Column="1" Content="+" Width="30" Height="30" Margin="0,0,5,0"
                                         FontWeight="Bold" Click="BtnAssignUser_Click" Background="#FF4CAF50" Foreground="White"/>
                                 <Button x:Name="btnUnassignUser" Grid.Column="2" Content="-" Width="30" Height="30"

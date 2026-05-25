@@ -15,25 +15,35 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <StackPanel Orientation="Horizontal" Margin="0,0,0,20">
-            <TextBlock Text="Аналитический отчет" FontSize="24" FontWeight="Bold"/>
-            <DatePicker x:Name="DpStart" Margin="30,0,10,0" Width="150"/>
-            <TextBlock Text="-" VerticalAlignment="Center"/>
-            <DatePicker x:Name="DpEnd" Margin="10,0,10,0" Width="150"/>
-            <Button Content="Сформировать" Click="BtnGenerate_Click" Padding="15,5"/>
-            <Button Content="Назад к карте" HorizontalAlignment="Right" VerticalAlignment="Center" Click="BtnBack_Click" Padding="15,5"/>
-        </StackPanel>
+        <Grid Grid.Row="0" Margin="0,0,0,20">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Grid.Column="0" Text="Аналитический отчет" FontSize="20" FontWeight="Bold" VerticalAlignment="Center"/>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <DatePicker x:Name="DpStart" Width="130"/>
+                <TextBlock Text="—" Margin="10,0" VerticalAlignment="Center"/>
+                <DatePicker x:Name="DpEnd" Width="130"/>
+                <Button Content="Сформировать" Click="BtnGenerate_Click" Margin="20,0,0,0" Padding="10,2"/>
+            </StackPanel>
+
+            <Button Grid.Column="2" Content="Назад к карте" Click="BtnBack_Click" Padding="10,2"/>
+        </Grid>
 
         <TabControl Grid.Row="1">
             <TabItem Header="Время на задачах">
-                <DataGrid x:Name="DgTimeReport" AutoGenerateColumns="True" IsReadOnly="True"/>
+                <DataGrid x:Name="DgTimeReport" AutoGenerateColumns="True" IsReadOnly="True" Margin="5"/>
             </TabItem>
             <TabItem Header="Выполненные задачи">
-                <DataGrid x:Name="DgTasksReport" AutoGenerateColumns="True" IsReadOnly="True"/>
+                <DataGrid x:Name="DgTasksReport" AutoGenerateColumns="True" IsReadOnly="True" Margin="5"/>
             </TabItem>
         </TabControl>
 
         <Button Grid.Row="2" Content="Сохранить в PDF" Click="BtnExportPDF_Click" 
-                HorizontalAlignment="Right" Margin="0,15,0,0" Width="150" Height="35"/>
+                HorizontalAlignment="Right" Margin="0,15,0,0" Width="150" Height="30"/>
     </Grid>
 </Page>
