@@ -110,10 +110,10 @@ namespace GpsTracker.Pages
             }
         }
 
-        // Метод для создания НАСТОЯЩЕГО PDF файла
+        // Создания PDF файла
         private void CreateActualPdf(string filePath)
         {
-            // Создаем документ (A4)
+            // Создаем документ
             Document doc = new Document(PageSize.A4, 25, 25, 30, 30);
 
             using (FileStream fs = new FileStream(filePath, FileMode.Create))
@@ -121,7 +121,6 @@ namespace GpsTracker.Pages
                 PdfWriter writer = PdfWriter.GetInstance(doc, fs);
                 doc.Open();
 
-                // Настройка шрифтов для поддержки КИРИЛЛИЦЫ
                 // Используем системный шрифт, так как iText по умолчанию не знает русский
                 string fontPath = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "ARIAL.TTF");
                 BaseFont bf = BaseFont.CreateFont(fontPath, BaseFont.IDENTITY_H, BaseFont.NOT_EMBEDDED);

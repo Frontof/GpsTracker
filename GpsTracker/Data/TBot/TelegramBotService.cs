@@ -1,12 +1,15 @@
 ﻿using GpsTracker.Data.ContextDB;
+using GpsTracker.Data.Services;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using Telegram.Bot.Types;
 using Telegram.Bot;
+using Telegram.Bot.Polling;
+using Telegram.Bot.Types;
+using Telegram.Bot.Types.Enums;
 using Telegram.Bot.Types.ReplyMarkups;
 
 namespace GpsTracker.Data.TBot
@@ -24,90 +27,288 @@ namespace GpsTracker.Data.TBot
         public void Start()
         {
             _cts = new CancellationTokenSource();
-            _botClient.StartReceiving(HandleUpdate, HandleError, null, _cts.Token);
+
+            _botClient.StartReceiving(
+                HandleUpdateAsync,
+                HandlePollingErrorAsync,
+                new ReceiverOptions { AllowedUpdates = Array.Empty<UpdateType>() },
+                _cts.Token
+            );
         }
 
-        private async Task HandleUpdate(ITelegramBotClient bot, Update update, CancellationToken ct)
+        private async Task HandleUpdateAsync(ITelegramBotClient botClient, Update update, CancellationToken cancellationToken)
         {
-            if (update.Message == null) return;
-            var message = update.Message;
+            // 0. Обработка нажатий на Inline-кнопки (Да/Нет, выбор задачи)
+            if (update.Type == UpdateType.CallbackQuery)
+            {
+                await HandleCallbackQueryAsync(botClient, update.CallbackQuery, cancellationToken);
+                return;
+            }
 
+            // Обрабатываем как обычные сообщения, так и обновления трансляции геолокации (EditedMessage)
+            var message = update.Message ?? update.EditedMessage;
+
+            if (message == null)
+                return;
+
+            long chatId = message.Chat.Id;
+            string rawUsername = message.Chat.Username;
+
+            // 1. Проверка наличия Username в Telegram
+            if (string.IsNullOrEmpty(rawUsername))
+            {
+                await botClient.SendMessage(chatId,
+                    "⚠️ У вас не установлен Username в настройках Telegram.\nУстановите его, чтобы администратор мог добавить вас в систему.",
+                    cancellationToken: cancellationToken);
+                return;
+            }
+
+            // Формируем строку вида "@username" для поиска в БД
+            string fullTelegramHandle = "@" + rawUsername.Trim();
 
             using (var db = new GeoTrackerDBFullEntities())
             {
-                var user = db.Users.FirstOrDefault(u => u.UserTelegramID == message.Chat.Id.ToString());
+                // 2. Идентификация по @username
+                var user = db.Users.FirstOrDefault(u =>
+                    u.UserTelegramID.ToLower() == fullTelegramHandle.ToLower());
 
                 if (user == null)
                 {
-                    await bot.SendMessage(message.Chat.Id, "Вы не зарегистрированы в системе. Обратитесь к администратору.");
+                    await botClient.SendMessage(
+                        chatId: chatId,
+                        text: $"⛔ Доступ запрещен.\nВаш идентификатор: {fullTelegramHandle}\n" +
+                              $"Попросите администратора добавить этот ID в базу данных.",
+                        cancellationToken: cancellationToken);
                     return;
                 }
 
-                // Команда старта и кнопки
-                if (message.Text == "/start")
+                // 3. Обработка текстовых команд
+                if (!string.IsNullOrEmpty(message.Text))
                 {
-                    var buttons = new ReplyKeyboardMarkup(new[]
-                    {
-                        new KeyboardButton("📍 Трансляция геопозиции") { RequestLocation = true },
-                        new KeyboardButton("✅ Завершить задачу")
-                    })
-                    { ResizeKeyboard = true };
+                    string command = message.Text.Trim();
 
-                    await bot.SendMessage(message.Chat.Id, $"Привет, {user.UserFirstName}! Используйте кнопки ниже.", replyMarkup: buttons);
-                }
-
-                // Обработка кнопки "Завершить задачу"
-                if (message.Text == "✅ Завершить задачу")
-                {
-                    var activeTaskLink = db.TaskUsers.FirstOrDefault(tu => tu.UserID == user.UserID && tu.Tasks.TaskStatusID != 3);
-                    if (activeTaskLink != null)
+                    if (command == "/start")
                     {
-                        activeTaskLink.Tasks.TaskStatusID = 3; // Статус "Закрыта"
-                        db.SaveChanges();
-                        await bot.SendMessage(message.Chat.Id, "Статус задачи изменен на: Закрыта");
+                        // Добавлена кнопка "Список задач"
+                        var buttons = new ReplyKeyboardMarkup(new[]
+                        {
+                            new[] { new KeyboardButton("📋 Список задач") },
+                            new[] { new KeyboardButton("📡 Как транслировать"), new KeyboardButton("✅ Завершить задачу") }
+                        })
+                        {
+                            ResizeKeyboard = true
+                        };
+
+                        await botClient.SendMessage(chatId,
+                            $"Привет, {user.UserFirstName}! Вы авторизованы под ID {fullTelegramHandle}.\nИспользуйте кнопки ниже для работы.",
+                            replyMarkup: buttons,
+                            cancellationToken: cancellationToken);
+                    }
+                    else if (command == "📋 Список задач")
+                    {
+                        // Ищем все активные задачи пользователя
+                        var activeTasks = db.TaskUsers
+                            .Where(tu => tu.UserID == user.UserID && tu.Tasks.TaskStatusID != 3)
+                            .Select(tu => tu.Tasks)
+                            .ToList();
+
+                        if (!activeTasks.Any())
+                        {
+                            await botClient.SendMessage(chatId, "У вас нет активных задач.", cancellationToken: cancellationToken);
+                        }
+                        else
+                        {
+                            var sb = new StringBuilder();
+                            sb.AppendLine("📋 <b>Ваш список задач:</b>\n");
+
+                            int counter = 1;
+                            foreach (var task in activeTasks)
+                            {
+                                // Безопасное получение данных о вышке
+                                string towerName = task.Towers != null ? task.Towers.TowerName : "Не указан";
+
+                                // Получаем адрес через обратное геокодирование
+                                string location = "Не задано";
+                                if (task.Towers != null && task.Towers.TowerLatitude.HasValue && task.Towers.TowerLongitude.HasValue)
+                                {
+                                    location = await GeoGeocoder.GetAddressFromCoordsAsync(task.Towers.TowerLatitude.Value, task.Towers.TowerLongitude.Value);
+                                }
+
+                                // Получаем текстовый тип задачи и её приоритет через связанные таблицы
+                                string taskTypeTitle = task.TaskTypes != null ? task.TaskTypes.TaskTypeTitle : "Не указан";
+                                string priorityTitle = (task.TaskTypes != null && task.TaskTypes.Priorities != null)
+                                    ? task.TaskTypes.Priorities.PriorityTitle
+                                    : "Не указан";
+
+                                sb.AppendLine($"<b>Задача {counter}</b> ({task.TaskTitle})");
+                                sb.AppendLine($"Тип задачи: {taskTypeTitle}");
+                                sb.AppendLine($"Приоритет: {priorityTitle}");
+                                sb.AppendLine($"Объект: {towerName}");
+                                sb.AppendLine($"Местоположение: {location}\n");
+
+                                counter++;
+                            }
+
+                            await botClient.SendMessage(chatId, sb.ToString(), parseMode: ParseMode.Html, cancellationToken: cancellationToken);
+                        }
+                    }
+                    else if (command == "📡 Как транслировать")
+                    {
+                        string manual = "<b>Как включить трансляцию геопозиции:</b>\n\n" +
+                                        "1. Нажмите на значок 📎 (скрепка) слева от поля ввода.\n" +
+                                        "2. Выберите пункт <b>«Геопозиция»</b>.\n" +
+                                        "3. Нажмите на <b>«Транслировать мою геопозицию»</b>.\n" +
+                                        "4. Выберите период времени (например, 8 часов) и подтвердите.\n\n" +
+                                        "<i>Пока трансляция активна, бот будет автоматически фиксировать ваши перемещения.</i>";
+
+                        await botClient.SendMessage(chatId, manual, parseMode: ParseMode.Html, cancellationToken: cancellationToken);
+                    }
+                    else if (command == "✅ Завершить задачу")
+                    {
+                        // Ищем активные задачи (статус не "Закрыта", т.е. не ID 3)
+                        var activeAssignments = db.TaskUsers
+                            .Where(tu => tu.UserID == user.UserID && tu.Tasks.TaskStatusID != 3)
+                            .ToList();
+
+                        if (activeAssignments.Any())
+                        {
+                            // Формируем список inline-кнопок для каждой задачи
+                            var inlineButtons = new List<InlineKeyboardButton[]>();
+                            foreach (var assignment in activeAssignments)
+                            {
+                                string taskName = assignment.Tasks.TaskTitle ?? $"Задача №{assignment.Tasks.TaskID}";
+                                // Передаем ID задачи в callback data (например, confirm_15)
+                                inlineButtons.Add(new[] { InlineKeyboardButton.WithCallbackData(taskName, $"confirm_{assignment.Tasks.TaskID}") });
+                            }
+
+                            var inlineMarkup = new InlineKeyboardMarkup(inlineButtons);
+
+                            await botClient.SendMessage(chatId, "Выберите задачу, которую хотите завершить:",
+                                replyMarkup: inlineMarkup,
+                                cancellationToken: cancellationToken);
+                        }
+                        else
+                        {
+                            await botClient.SendMessage(chatId, "У вас нет активных задач для завершения.",
+                                cancellationToken: cancellationToken);
+                        }
                     }
                 }
 
-                // Обработка локации и авто-смена статуса
+                // 4. Обработка входящей локации (как одиночной, так и Live Location)
                 if (message.Location != null)
                 {
-                    var point = new UserPoint
+                    // Сохраняем точку в историю перемещений
+                    var newPoint = new UserPoint
                     {
                         UserID = user.UserID,
                         UserPointLatitude = message.Location.Latitude,
                         UserPointLongitude = message.Location.Longitude,
                         UserPointDate = DateTime.Now
                     };
-                    db.UserPoint.Add(point);
+                    db.UserPoint.Add(newPoint);
 
-                    // Проверка прибытия на задачу
-                    var taskLink = db.TaskUsers.FirstOrDefault(tu => tu.UserID == user.UserID && tu.Tasks.TaskStatusID == 1);
-                    if (taskLink != null)
+                    // Проверка прибытия на Новую задачу (Статус 1 -> 2)
+                    var taskToStart = db.TaskUsers.FirstOrDefault(tu =>
+                        tu.UserID == user.UserID && tu.Tasks.TaskStatusID == 1);
+
+                    if (taskToStart != null && taskToStart.Tasks.TowerID != null)
                     {
-                        double dist = GetDistance(message.Location.Latitude, message.Location.Longitude,
-                                                taskLink.Tasks.Towers.TowerLatitude.Value, taskLink.Tasks.Towers.TowerLongitude.Value);
+                        var tower = taskToStart.Tasks.Towers;
 
-                        if (dist <= taskLink.Tasks.TaskRadius)
+                        // Используем статический класс GeoMath
+                        double distance = GeoMath.CalculateDistance(
+                            message.Location.Latitude,
+                            message.Location.Longitude,
+                            tower.TowerLatitude ?? 0,
+                            tower.TowerLongitude ?? 0);
+
+                        if (distance <= (taskToStart.Tasks.TaskRadius ?? 500))
                         {
-                            taskLink.Tasks.TaskStatusID = 2; // "В процессе"
-                            await bot.SendMessage(message.Chat.Id, "Вы прибыли на место! Статус задачи изменен на 'В процессе'.");
+                            taskToStart.Tasks.TaskStatusID = 2; // Статус "В процессе"
+                            await botClient.SendMessage(chatId,
+                                $"📍 Вы прибыли на место ({taskToStart.Tasks.TaskTitle})! Статус изменен на 'В процессе'.",
+                                cancellationToken: cancellationToken);
                         }
                     }
+
                     db.SaveChanges();
                 }
             }
         }
 
-        private double GetDistance(double lat1, double lon1, double lat2, double lon2)
+        // 5. Обработчик нажатий на Inline-кнопки
+        private async Task HandleCallbackQueryAsync(ITelegramBotClient botClient, CallbackQuery callbackQuery, CancellationToken cancellationToken)
         {
-            var d1 = lat1 * (Math.PI / 180.0);
-            var num1 = lon1 * (Math.PI / 180.0);
-            var d2 = lat2 * (Math.PI / 180.0);
-            var num2 = lon2 * (Math.PI / 180.0) - num1;
-            var d3 = Math.Pow(Math.Sin((d2 - d1) / 2.0), 2.0) + Math.Cos(d1) * Math.Cos(d2) * Math.Pow(Math.Sin(num2 / 2.0), 2.0);
-            return 6371000.0 * (2.0 * Math.Atan2(Math.Sqrt(d3), Math.Sqrt(1.0 - d3))); // в метрах
+            long chatId = callbackQuery.Message.Chat.Id;
+            string data = callbackQuery.Data;
+
+            using (var db = new GeoTrackerDBFullEntities())
+            {
+                if (data.StartsWith("confirm_"))
+                {
+                    int taskId = int.Parse(data.Replace("confirm_", ""));
+                    var task = db.Tasks.FirstOrDefault(t => t.TaskID == taskId);
+
+                    if (task != null)
+                    {
+                        var inlineMarkup = new InlineKeyboardMarkup(new[]
+                        {
+                            new[]
+                            {
+                                InlineKeyboardButton.WithCallbackData("✅ Да", $"yes_{taskId}"),
+                                InlineKeyboardButton.WithCallbackData("❌ Нет", $"no_{taskId}")
+                            }
+                        });
+
+                        // Меняем текущее сообщение на вопрос о подтверждении
+                        await botClient.EditMessageText(chatId, callbackQuery.Message.MessageId,
+                            $"Вы действительно хотите закрыть задачу: <b>{task.TaskTitle}</b>?",
+                            parseMode: ParseMode.Html,
+                            replyMarkup: inlineMarkup,
+                            cancellationToken: cancellationToken);
+                    }
+                }
+                else if (data.StartsWith("yes_"))
+                {
+                    int taskId = int.Parse(data.Replace("yes_", ""));
+                    var task = db.Tasks.FirstOrDefault(t => t.TaskID == taskId);
+
+                    if (task != null)
+                    {
+                        task.TaskStatusID = 3; // Статус "Закрыта"
+                        db.SaveChanges();
+
+                        // Убираем кнопки и пишем об успешном закрытии
+                        await botClient.EditMessageText(chatId, callbackQuery.Message.MessageId,
+                            $"✅ Задача <b>{task.TaskTitle}</b> успешно закрыта.",
+                            parseMode: ParseMode.Html,
+                            cancellationToken: cancellationToken);
+                    }
+                }
+                else if (data.StartsWith("no_"))
+                {
+                    int taskId = int.Parse(data.Replace("no_", ""));
+
+                    // Возвращаем исходный текст об отмене
+                    await botClient.EditMessageText(chatId, callbackQuery.Message.MessageId,
+                        $"Действие отменено. Задача осталась активной.",
+                        cancellationToken: cancellationToken);
+                }
+            }
+
+            // Обязательно отвечаем Telegram, что мы обработали нажатие
+            await botClient.AnswerCallbackQuery(callbackQuery.Id, cancellationToken: cancellationToken);
         }
 
-        private Task HandleError(ITelegramBotClient b, Exception e, CancellationToken c) => Task.CompletedTask;
+        private Task HandlePollingErrorAsync(ITelegramBotClient botClient, Exception exception, CancellationToken cancellationToken)
+        {
+            return Task.CompletedTask;
+        }
+
+        public void Stop()
+        {
+            _cts?.Cancel();
+        }
     }
 }

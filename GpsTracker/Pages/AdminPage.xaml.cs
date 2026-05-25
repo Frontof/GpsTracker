@@ -23,12 +23,16 @@ namespace GpsTracker.Pages
     /// </summary>
     public partial class AdminPage : Page
     {
-        private GeoTrackerDBFullEntities _db;
+        // Контекст БД
+        private GeoTrackerDBFullEntities _db = new GeoTrackerDBFullEntities();
 
         public AdminPage()
         {
             InitializeComponent();
-            _db = new GeoTrackerDBFullEntities();
+        }
+
+        private void Page_Loaded(object sender, RoutedEventArgs e)
+        {
             LoadAllData();
         }
 
@@ -36,66 +40,168 @@ namespace GpsTracker.Pages
         {
             try
             {
-                // Загружаем вспомогательные справочники для ComboBox
-                var roles = _db.Roles.ToList();
-                var statuses = _db.TaskStatuses.ToList();
-                var towers = _db.Towers.ToList();
-                var users = _db.Users.ToList();
-                var tasks = _db.Tasks.ToList();
+                _db = new GeoTrackerDBFullEntities();
 
-                ColRoles.ItemsSource = roles;
-                ColStatusLink.ItemsSource = statuses;
-                ColTowerLink.ItemsSource = towers;
-                ColAssignUser.ItemsSource = users;
-                ColAssignTask.ItemsSource = tasks;
+                // Загружаем данные в DataGrid
+                dgUsers.ItemsSource = _db.Users.ToList();
+                dgTowers.ItemsSource = _db.Towers.ToList();
 
-                // Загружаем основные данные
-                _db.Users.Load();
-                DgUsers.ItemsSource = _db.Users.Local;
+                var tasks = _db.Tasks.Include(t => t.TaskStatuses).Include(t => t.TaskTypes).Include(t => t.Towers).ToList();
+                dgTasks.ItemsSource = tasks;
+                dgAssignTasks.ItemsSource = tasks.OrderByDescending(t => t.TaskDate).ToList();
 
-                _db.Towers.Load();
-                DgTowers.ItemsSource = _db.Towers.Local;
+                // Справочники для комбобоксов
+                colTaskType.ItemsSource = _db.TaskTypes.ToList();
+                colTower.ItemsSource = _db.Towers.ToList();
 
-                _db.Tasks.Load();
-                DgTasks.ItemsSource = _db.Tasks.Local;
+                // Добавляем справочник статусов для таблицы задач
+                if (dgTasks.Columns.FirstOrDefault(c => c.Header.ToString() == "Статус") is DataGridComboBoxColumn colStatus)
+                {
+                    colStatus.ItemsSource = _db.TaskStatuses.ToList();
+                }
 
-                _db.TaskUsers.Load();
-                DgAssignments.ItemsSource = _db.TaskUsers.Local;
+                cbEmployees.ItemsSource = _db.Users.ToList().Select(u => new
+                {
+                    u.UserID,
+                    UserFullName = $"{u.UserLastName} {u.UserFirstName}"
+                }).ToList();
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Ошибка загрузки данных: " + ex.Message);
+                MessageBox.Show("Ошибка загрузки: " + ex.Message);
             }
         }
 
+        // Сохранение
         private void BtnSave_Click(object sender, RoutedEventArgs e)
         {
             try
             {
                 _db.SaveChanges();
-                MessageBox.Show("Данные успешно сохранены!", "Успех", MessageBoxButton.OK, MessageBoxImage.Information);
-                LoadAllData(); // Перезагружаем для обновления ID и связей
+                MessageBox.Show("Все изменения успешно сохранены в базе данных!", "Успех", MessageBoxButton.OK, MessageBoxImage.Information);
+                LoadAllData(); // Перегружаем, чтобы обновить ID новых записей
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Ошибка при сохранении: " + (ex.InnerException?.Message ?? ex.Message));
+                MessageBox.Show("Ошибка при сохранении: " + ex.Message);
             }
         }
 
-        private void BtnDelete_Click(object sender, RoutedEventArgs e)
+        // Настройка параметров для новой строки в задачах
+        private void dgTasks_AddingNewItem(object sender, AddingNewItemEventArgs e)
         {
-            // Логика удаления зависит от активной вкладки (простейшая реализация)
-            if (DgUsers.SelectedItem is Users u) _db.Users.Remove(u);
-            else if (DgTowers.SelectedItem is Towers tow) _db.Towers.Remove(tow);
-            else if (DgTasks.SelectedItem is Tasks t) _db.Tasks.Remove(t);
-            else if (DgAssignments.SelectedItem is TaskUsers tu) _db.TaskUsers.Remove(tu);
+            var newTask = new Tasks
+            {
+                TaskDate = DateTime.Today,
+                TaskStatusID = 1, // По умолчанию "Новая"
+                TaskRadius = 500
+            };
+            _db.Tasks.Add(newTask); // Сразу добавляем в контекст
+            e.NewItem = newTask;
+        }
 
-            MessageBox.Show("Объект помечен на удаление. Нажмите 'Сохранить', чтобы подтвердить.");
+        // Удаление
+        private void BtnDeleteUser_Click(object sender, RoutedEventArgs e)
+        {
+            if (dgUsers.SelectedItem is Users user)
+            {
+                _db.Users.Remove(user);
+                _db.SaveChanges();
+                LoadAllData();
+            }
+        }
+
+        private void BtnDeleteTower_Click(object sender, RoutedEventArgs e)
+        {
+            if (dgTowers.SelectedItem is Towers tower)
+            {
+                _db.Towers.Remove(tower);
+                _db.SaveChanges();
+                LoadAllData();
+            }
+        }
+
+        private void BtnDeleteTask_Click(object sender, RoutedEventArgs e)
+        {
+            if (dgTasks.SelectedItem is Tasks task)
+            {
+                _db.Tasks.Remove(task);
+                _db.SaveChanges();
+                LoadAllData();
+            }
+        }
+
+        // Назначения
+        private void DgAssignTasks_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (dgAssignTasks.SelectedItem is Tasks selectedTask)
+            {
+                panelAssign.IsEnabled = true;
+                LoadAssignedUsers(selectedTask.TaskID);
+            }
+            else
+            {
+                panelAssign.IsEnabled = false;
+                lbAssignedUsers.ItemsSource = null;
+            }
+        }
+
+        private void LoadAssignedUsers(int taskId)
+        {
+            var assigned = _db.TaskUsers
+                .Where(tu => tu.TaskID == taskId)
+                .Select(tu => new
+                {
+                    u = tu.Users,
+                    tu.UserID
+                })
+                .ToList()
+                .Select(item => new
+                {
+                    DisplayName = $"{item.u.UserLastName} {item.u.UserFirstName}",
+                    item.UserID
+                })
+                .ToList();
+            lbAssignedUsers.ItemsSource = assigned;
+            lbAssignedUsers.SelectedValuePath = "UserID";
+        }
+
+        private void BtnAssignUser_Click(object sender, RoutedEventArgs e)
+        {
+            if (!(dgAssignTasks.SelectedItem is Tasks task) || cbEmployees.SelectedValue == null) return;
+            int uid = (int)cbEmployees.SelectedValue;
+
+            if (!_db.TaskUsers.Any(tu => tu.TaskID == task.TaskID && tu.UserID == uid))
+            {
+                _db.TaskUsers.Add(new TaskUsers { TaskID = task.TaskID, UserID = uid });
+                _db.SaveChanges(); // Сохраняем модальное действие
+                LoadAssignedUsers(task.TaskID);
+            }
+        }
+
+        // Кнопка "-" (Удалить назначение сотрудника)
+        private void BtnUnassignUser_Click(object sender, RoutedEventArgs e)
+        {
+            if (!(dgAssignTasks.SelectedItem is Tasks task) || lbAssignedUsers.SelectedValue == null)
+            {
+                MessageBox.Show("Выберите сотрудника из списка назначенных для удаления.");
+                return;
+            }
+
+            int uid = (int)lbAssignedUsers.SelectedValue;
+            var assignment = _db.TaskUsers.FirstOrDefault(tu => tu.TaskID == task.TaskID && tu.UserID == uid);
+
+            if (assignment != null)
+            {
+                _db.TaskUsers.Remove(assignment);
+                _db.SaveChanges();
+                LoadAssignedUsers(task.TaskID);
+            }
         }
 
         private void BtnBack_Click(object sender, RoutedEventArgs e)
         {
-            NavigationService.GoBack();
+            FrameObject._frameObject.GoBack();
         }
     }
 }

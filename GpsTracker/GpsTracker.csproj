@@ -229,6 +229,7 @@
     </Compile>
     <Compile Include="Data\FrameObject.cs" />
     <Compile Include="Data\Services\ConfigReader.cs" />
+    <Compile Include="Data\Services\GeoGeocoder.cs" />
     <Compile Include="Data\Services\GeoMath.cs" />
     <Compile Include="Data\Services\MapObjectViewModel.cs" />
     <Compile Include="Data\TBot\TelegramBotService.cs" />
@@ -287,6 +288,9 @@
       <Generator>EntityModelCodeGenerator</Generator>
       <LastGenOutput>a.Designer.cs</LastGenOutput>
     </EntityDeploy>
+    <None Include="appsettings.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Include="Data\ContextDB\a.edmx.diagram">
       <DependentUpon>a.edmx</DependentUpon>
     </None>

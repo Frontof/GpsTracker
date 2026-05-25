@@ -6,92 +6,168 @@
       xmlns:local="clr-namespace:GpsTracker.Pages"
       mc:Ignorable="d" 
       d:DesignHeight="450" d:DesignWidth="800"
-      Title="AdminPage">
+      Title="AdminPage" Loaded="Page_Loaded">
 
-    <Grid Background="#F0F2F5">
+    <Grid Background="White">
         <Grid.RowDefinitions>
-            <RowDefinition Height="60"/>
-            <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- Шапка -->
-        <Border Grid.Row="0" Background="#2C3E50" VerticalAlignment="Top" Height="60">
-            <Grid Margin="20,0">
-                <TextBlock Text="Администрирование системы" Foreground="White" FontSize="20" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                <Button Content="Назад к карте" HorizontalAlignment="Right" VerticalAlignment="Center" Click="BtnBack_Click" Padding="15,5"/>
-            </Grid>
-        </Border>
+        <!-- Шапка с кнопкой Назад -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="10,10,10,0">
+            <Button Content="← Назад" Click="BtnBack_Click" Width="80" Height="30" Background="#F5F6F7" BorderBrush="#DDD"/>
+            <TextBlock Text="Панель администратора" VerticalAlignment="Center" Margin="15,0,0,0" FontSize="18" FontWeight="Bold" Foreground="#2C3E50"/>
+        </StackPanel>
 
-        <!-- Контент с вкладками -->
         <TabControl Grid.Row="1" Margin="10">
-            <!-- Управление пользователями -->
-            <TabItem Header="Пользователи">
+
+            <!-- 1. ВКЛАДКА: СОТРУДНИКИ -->
+            <TabItem Header="Сотрудники">
                 <Grid>
-                    <DataGrid x:Name="DgUsers" AutoGenerateColumns="False" CanUserAddRows="True" Margin="5">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <DataGrid x:Name="dgUsers" AutoGenerateColumns="False" CanUserAddRows="True" Margin="5">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Фамилия" Binding="{Binding UserLastName}" Width="*"/>
                             <DataGridTextColumn Header="Имя" Binding="{Binding UserFirstName}" Width="*"/>
+                            <DataGridTextColumn Header="Фамилия" Binding="{Binding UserLastName}" Width="*"/>
                             <DataGridTextColumn Header="Логин" Binding="{Binding UserLogin}" Width="*"/>
-                            <DataGridTextColumn Header="Пароль" Binding="{Binding UserPassword}" Width="*"/>
                             <DataGridTextColumn Header="Telegram ID" Binding="{Binding UserTelegramID}" Width="*"/>
-                            <DataGridComboBoxColumn x:Name="ColRoles" Header="Роль" SelectedValueBinding="{Binding RoleID}" 
-                                                    DisplayMemberPath="RoleName" SelectedValuePath="RoleID" Width="120"/>
                         </DataGrid.Columns>
                     </DataGrid>
+
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="5">
+                        <Button Content="Сохранить изменения" Click="BtnSave_Click" Width="160" Margin="0,0,10,0" Background="#FF4CAF50" Foreground="White"/>
+                        <Button Content="Удалить выбранного" Click="BtnDeleteUser_Click" Background="#FFE26B6B" Width="150"/>
+                    </StackPanel>
                 </Grid>
             </TabItem>
 
-            <!-- Управление вышками -->
-            <TabItem Header="Вышки">
+            <!-- 2. ВКЛАДКА: ВЫШКИ (Объекты) -->
+            <TabItem Header="Вышки (Объекты)">
                 <Grid>
-                    <DataGrid x:Name="DgTowers" AutoGenerateColumns="False" CanUserAddRows="True" Margin="5">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <DataGrid x:Name="dgTowers" AutoGenerateColumns="False" CanUserAddRows="True" Margin="5">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Название" Binding="{Binding TowerName}" Width="*"/>
-                            <DataGridTextColumn Header="Широта" Binding="{Binding TowerLatitude}" Width="100"/>
-                            <DataGridTextColumn Header="Долгота" Binding="{Binding TowerLongitude}" Width="100"/>
-                            <DataGridTextColumn Header="Радиус (м)" Binding="{Binding TowerRadius}" Width="100"/>
+                            <DataGridTextColumn Header="Название" Binding="{Binding TowerName}" Width="100"/>
+                            <DataGridTextColumn Header="Доп. Информация" Binding="{Binding TowerTitle}" Width="*"/>
+                            <DataGridTextColumn Header="Широта" Binding="{Binding TowerLatitude}" Width="80"/>
+                            <DataGridTextColumn Header="Долгота" Binding="{Binding TowerLongitude}" Width="80"/>
                         </DataGrid.Columns>
                     </DataGrid>
+
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="5">
+                        <Button Content="Сохранить изменения" Click="BtnSave_Click" Width="160" Margin="0,0,10,0" Background="#FF4CAF50" Foreground="White"/>
+                        <Button Content="Удалить выбранный объект" Click="BtnDeleteTower_Click" Background="#FFE26B6B" Width="180"/>
+                    </StackPanel>
                 </Grid>
             </TabItem>
 
-            <!-- Управление задачами -->
-            <TabItem Header="Задачи">
+            <!-- 3. ВКЛАДКА: ЗАДАЧИ -->
+            <TabItem Header="Создание задач">
                 <Grid>
-                    <DataGrid x:Name="DgTasks" AutoGenerateColumns="False" CanUserAddRows="True" Margin="5">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <DataGrid x:Name="dgTasks" AutoGenerateColumns="False" CanUserAddRows="True" 
+                              AddingNewItem="dgTasks_AddingNewItem" Margin="5">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Заголовок" Binding="{Binding TaskTitle}" Width="*"/>
-                            <DataGridTextColumn Header="Дата" Binding="{Binding TaskDate, StringFormat=\{0:dd.MM.yyyy\}}" Width="100"/>
-                            <DataGridTextColumn Header="Радиус задачи" Binding="{Binding TaskRadius}" Width="100"/>
-                            <DataGridComboBoxColumn x:Name="ColTowerLink" Header="Привязка к вышке" SelectedValueBinding="{Binding TowerID}" 
-                                                    DisplayMemberPath="TowerName" SelectedValuePath="TowerID" Width="150"/>
-                            <DataGridComboBoxColumn x:Name="ColStatusLink" Header="Статус" SelectedValueBinding="{Binding TaskStatusID}" 
-                                                    DisplayMemberPath="TaskStatusTitle" SelectedValuePath="TaskStatusID" Width="120"/>
+                            <DataGridTextColumn Header="Название" Binding="{Binding TaskTitle}" Width="*"/>
+
+                            <!-- Добавлен статус задачи -->
+                            <DataGridComboBoxColumn Header="Статус" x:Name="colTaskStatus"
+                                                    SelectedValueBinding="{Binding TaskStatusID}"
+                                                    DisplayMemberPath="TaskStatusTitle"
+                                                    SelectedValuePath="TaskStatusID" Width="100"/>
+
+                            <DataGridTemplateColumn Header="Дата" Width="120">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding TaskDate, StringFormat=dd.MM.yyyy}"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                                <DataGridTemplateColumn.CellEditingTemplate>
+                                    <DataTemplate>
+                                        <DatePicker SelectedDate="{Binding TaskDate, UpdateSourceTrigger=PropertyChanged}"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellEditingTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridComboBoxColumn Header="Тип" x:Name="colTaskType"
+                                                    SelectedValueBinding="{Binding TaskTypeID}"
+                                                    DisplayMemberPath="TaskTypeTitle"
+                                                    SelectedValuePath="TaskTypeID" Width="150"/>
+
+                            <DataGridComboBoxColumn Header="Объект" x:Name="colTower"
+                                                    SelectedValueBinding="{Binding TowerID}"
+                                                    DisplayMemberPath="TowerName"
+                                                    SelectedValuePath="TowerID" Width="120"/>
+
+                            <DataGridTextColumn Header="Радиус" Binding="{Binding TaskRadius}" Width="60"/>
                         </DataGrid.Columns>
                     </DataGrid>
+
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="5">
+                        <Button Content="Сохранить изменения" Click="BtnSave_Click" Width="160" Margin="0,0,10,0" Background="#FF4CAF50" Foreground="White"/>
+                        <Button Content="Удалить задачу" Click="BtnDeleteTask_Click" Background="#FFE26B6B" Width="150"/>
+                    </StackPanel>
                 </Grid>
             </TabItem>
 
-            <!-- Назначение сотрудников на задачи (Многие-ко-многим) -->
-            <TabItem Header="Назначения">
-                <Grid>
-                    <DataGrid x:Name="DgAssignments" AutoGenerateColumns="False" CanUserAddRows="True" Margin="5">
-                        <DataGrid.Columns>
-                            <DataGridComboBoxColumn x:Name="ColAssignUser" Header="Сотрудник" SelectedValueBinding="{Binding UserID}" 
-                                                    DisplayMemberPath="UserLastName" SelectedValuePath="UserID" Width="*"/>
-                            <DataGridComboBoxColumn x:Name="ColAssignTask" Header="Задача" SelectedValueBinding="{Binding TaskID}" 
-                                                    DisplayMemberPath="TaskTitle" SelectedValuePath="TaskID" Width="*"/>
-                        </DataGrid.Columns>
-                    </DataGrid>
+            <!-- 4. ВКЛАДКА: НАЗНАЧЕНИЯ -->
+            <TabItem Header="Назначение сотрудников">
+                <Grid Margin="5">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="3*"/>
+                        <ColumnDefinition Width="2*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <GroupBox Header="1. Выберите задачу" Grid.Column="0" Margin="0,0,5,0">
+                        <DataGrid x:Name="dgAssignTasks" AutoGenerateColumns="False" IsReadOnly="True" SelectionChanged="DgAssignTasks_SelectionChanged">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Дата" Binding="{Binding TaskDate, StringFormat=dd.MM.yyyy}" Width="Auto"/>
+                                <DataGridTextColumn Header="Название задачи" Binding="{Binding TaskTitle}" Width="*"/>
+                                <DataGridTextColumn Header="Статус" Binding="{Binding TaskStatuses.TaskStatusTitle}" Width="Auto"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </GroupBox>
+
+                    <GroupBox Header="2. Назначенные сотрудники" Grid.Column="1" Margin="5,0,0,0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <Grid Grid.Row="0" Margin="0,0,0,10" IsEnabled="False" x:Name="panelAssign">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <ComboBox x:Name="cbEmployees" Grid.Column="0" Margin="0,0,5,0" 
+                                          DisplayMemberPath="UserFullName" SelectedValuePath="UserID" VerticalAlignment="Center"/>
+                                <!-- Добавлены кнопки "+" и "-" -->
+                                <Button x:Name="btnAssignUser" Grid.Column="1" Content="+" Width="30" Height="30" Margin="0,0,5,0"
+                                        FontWeight="Bold" Click="BtnAssignUser_Click" Background="#FF4CAF50" Foreground="White"/>
+                                <Button x:Name="btnUnassignUser" Grid.Column="2" Content="-" Width="30" Height="30"
+                                        FontWeight="Bold" Click="BtnUnassignUser_Click" Background="#FFE26B6B" Foreground="White"/>
+                            </Grid>
+
+                            <ListBox x:Name="lbAssignedUsers" Grid.Row="1" DisplayMemberPath="DisplayName"/>
+                        </Grid>
+                    </GroupBox>
                 </Grid>
             </TabItem>
         </TabControl>
-
-        <!-- Кнопки управления -->
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="10">
-            <Button Content="Удалить выбранное" Click="BtnDelete_Click" Background="#E74C3C" Foreground="White" Padding="20,10" Margin="0,0,10,0"/>
-            <Button Content="Сохранить изменения" Click="BtnSave_Click" Background="#27AE60" Foreground="White" Padding="20,10" FontWeight="Bold"/>
-        </StackPanel>
     </Grid>
 </Page>

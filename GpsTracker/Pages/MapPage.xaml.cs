@@ -67,7 +67,7 @@ namespace GpsTracker.Pages
             // 4. Очистка старых ошибок из кэша (если они там застряли)
             MainMap.CacheLocation = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GMapCache");
 
-            MainMap.Position = new PointLatLng(55.7558, 37.6173); // Москва
+            MainMap.Position = new PointLatLng(56.327, 44.007); // НН
             MainMap.Zoom = 12;
             MainMap.MinZoom = 2;
             MainMap.MaxZoom = 17;
@@ -116,7 +116,6 @@ namespace GpsTracker.Pages
                     }
                 }
 
-                // Добавлена проверка на null, чтобы избежать ошибки инициализации
                 if (CbUsers != null && CbUsers.IsChecked == true)
                 {
                     var activeUsers = db.Users.Include("UserPoint").Include("TaskUsers.Tasks.Towers").ToList();
@@ -205,8 +204,6 @@ namespace GpsTracker.Pages
                 }
                 else
                 {
-                    // Для полной остановки в TelegramBotManager должен быть метод Stop()
-                    // А мы просто обнуляем ссылку (:
                     _bot = null;
 
                     BtnToggleBot.Content = "Запустить бота";
