@@ -50,7 +50,7 @@
                 </Grid>
             </TabItem>
 
-            <TabItem Header="Вышки (Объекты)">
+            <TabItem Header="Объекты">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*"/>
@@ -98,7 +98,7 @@
                 </Grid>
             </TabItem>
 
-            <TabItem Header="Создание задач">
+            <TabItem Header="Задачи">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*"/>
