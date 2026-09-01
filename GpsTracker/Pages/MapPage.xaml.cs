@@ -225,6 +225,9 @@ namespace GpsTracker.Pages
             NavigationService.Navigate(new ReportsPage());
         }
 
+        private static readonly SolidColorBrush PrimaryGreen =
+    (SolidColorBrush)new BrushConverter().ConvertFrom("#27AE60");
+
         private void BtnToggleBot_Click(object sender, RoutedEventArgs e)
         {
             try
@@ -234,9 +237,11 @@ namespace GpsTracker.Pages
                     string token = ConfigReader.GetBotToken();
                     if (string.IsNullOrEmpty(token))
                     {
-                        MessageBox.Show("Токен бота не найден в appsettings.json!");
+                        MessageBox.Show("Токен бота не найден! Укажите его в настройках (⚙).",
+                                        "Предупреждение", MessageBoxButton.OK, MessageBoxImage.Warning);
                         return;
                     }
+
                     _bot = new TelegramBotService(token);
                     _bot.Start();
 
@@ -244,20 +249,49 @@ namespace GpsTracker.Pages
                     BtnToggleBot.Background = Brushes.IndianRed;
                     TxtBotStatus.Text = "Бот запущен и прослушивает сообщения...";
                     TxtBotStatus.Foreground = Brushes.Green;
+
+                    // Блокируем кнопку настроек, пока бот активен
+                    BtnSettings.IsEnabled = false;
                 }
                 else
                 {
+                    _bot.Stop(); // Безопасная остановка, если есть такой метод
                     _bot = null;
 
                     BtnToggleBot.Content = "Запустить бота";
-                    BtnToggleBot.Background = Brushes.LightGreen;
+                    BtnToggleBot.Background = PrimaryGreen; // Возвращаем исходный цвет #27AE60
                     TxtBotStatus.Text = "Бот выключен";
                     TxtBotStatus.Foreground = Brushes.Gray;
+
+                    // Разблокируем настройки после остановки
+                    BtnSettings.IsEnabled = true;
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Ошибка при управлении ботом: " + ex.Message);
+                MessageBox.Show("Ошибка при управлении ботом: " + ex.Message,
+                                "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+
+        private void BtnSettings_Click(object sender, RoutedEventArgs e)
+        {
+            var settingsDialog = new TokenSettingsWindow();
+            settingsDialog.Owner = Window.GetWindow(this);
+
+            if (settingsDialog.ShowDialog() == true)
+            {
+                // Считываем обновленный токен из конфига
+                string token = ConfigReader.GetBotToken();
+
+                if (!string.IsNullOrEmpty(token))
+                {
+                    // Обновляем UI страницы MapPage
+                    TxtBotStatus.Text = "Токен сохранен. Бот готов к запуску.";
+                    TxtBotStatus.Foreground = Brushes.Gray;
+                    BtnToggleBot.IsEnabled = true;
+                }
             }
         }
     }

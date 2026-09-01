@@ -63,8 +63,37 @@
                 </GroupBox>
 
                 <StackPanel Grid.Row="3" Margin="0,10,0,0">
-                    <Button x:Name="BtnToggleBot" Content="Запустить бота" Click="BtnToggleBot_Click" Background="#27AE60" Foreground="White" Height="40"/>
-                    <TextBlock x:Name="TxtBotStatus" Text="Бот выключен" FontSize="10" Foreground="Gray" TextAlignment="Center" Margin="0,5"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Button x:Name="BtnToggleBot" 
+                Grid.Column="0" 
+                Content="Запустить бота" 
+                Click="BtnToggleBot_Click" 
+                Background="#27AE60" 
+                Foreground="White" 
+                Height="40" 
+                Margin="0,0,5,0"/>
+
+                        <Button x:Name="BtnSettings" 
+                Grid.Column="1" 
+                Content="⚙" 
+                Click="BtnSettings_Click" 
+                Width="40" 
+                Height="40" 
+                FontSize="18" 
+                ToolTip="Настройка токена"/>
+                    </Grid>
+
+                    <TextBlock x:Name="TxtBotStatus" 
+               Text="Бот выключен" 
+               FontSize="10" 
+               Foreground="Gray" 
+               TextAlignment="Center" 
+               Margin="0,5"/>
                 </StackPanel>
             </Grid>
         </Border>

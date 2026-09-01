@@ -1,24 +1,12 @@
 ﻿using GpsTracker.Data;
+using GpsTracker.Data.ContextDB;
+using GpsTracker.Data.Services;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
 
 namespace GpsTracker.Pages
 {
-    /// <summary>
-    /// Логика взаимодействия для AuthorizationPage.xaml
-    /// </summary>
     public partial class AuthorizationPage : Page
     {
         public AuthorizationPage()
@@ -28,16 +16,53 @@ namespace GpsTracker.Pages
 
         private void btnEnter_Click(object sender, RoutedEventArgs e)
         {
+            string login = TbLogin.Text.Trim();
+            string password = PbPassword.Password;
 
-            var user = ConnectObject.GetConnect().Users.FirstOrDefault(u => u.UserLogin == TbLogin.Text && u.UserPassword == PbPassword.Password);
+            if (string.IsNullOrWhiteSpace(login) || string.IsNullOrWhiteSpace(password))
+            {
+                MessageBox.Show("Заполните логин и пароль!", "Предупреждение", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            // Авторизация через сервисный слой с проверкой хеша
+            Users user = UserService.Authenticate(login, password);
+
             if (user == null)
             {
-                MessageBox.Show("Неверный логин или пароль");
+                MessageBox.Show("Неверный логин или пароль", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
                 return;
             }
 
             FrameObject._frameObject.Navigate(new MapPage(user));
+        }
 
+        private void Page_Loaded(object sender, RoutedEventArgs e)
+        {
+            string error;
+            bool isFirstRun = DatabaseInitializerService.EnsureDatabaseAndCheckFirstRun(out error);
+
+            if (!string.IsNullOrEmpty(error))
+            {
+                MessageBox.Show($"Ошибка инициализации БД: {error}", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
+            }
+
+            if (isFirstRun)
+            {
+                MessageBox.Show("Первый запуск системы! Создайте учетную запись администратора.",
+                                "Первичная настройка", MessageBoxButton.OK, MessageBoxImage.Information);
+
+                var setupWindow = new InitialAdminSetupWindow();
+
+                // Находим окно-владелец через текущую страницу
+                setupWindow.Owner = Window.GetWindow(this);
+
+                if (setupWindow.ShowDialog() != true)
+                {
+                    Application.Current.Shutdown();
+                }
+            }
         }
     }
 }

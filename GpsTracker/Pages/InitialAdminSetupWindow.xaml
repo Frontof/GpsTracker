@@ -1,0 +1,47 @@
+﻿<Window x:Class="GpsTracker.Pages.InitialAdminSetupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:GpsTracker.Pages"
+        mc:Ignorable="d"
+       Title="Создание первого администратора" 
+        Height="340" Width="380"
+        WindowStartupLocation="CenterOwner" 
+        ResizeMode="NoResize">
+    <Grid Margin="20">
+        <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="Первичная настройка системы" 
+                       FontSize="16" 
+                       FontWeight="Bold" 
+                       HorizontalAlignment="Center" 
+                       Margin="0,0,0,15"/>
+
+            <TextBlock Text="Логин администратора:" Margin="0,0,0,4"/>
+            <TextBox x:Name="TxtLogin" 
+                     Height="28" 
+                     VerticalContentAlignment="Center" 
+                     Margin="0,0,0,10"/>
+
+            <TextBlock Text="Пароль:" Margin="0,0,0,4"/>
+            <PasswordBox x:Name="PbPassword" 
+                         Height="28" 
+                         VerticalContentAlignment="Center" 
+                         Margin="0,0,0,10"/>
+
+            <TextBlock Text="Подтверждение пароля:" Margin="0,0,0,4"/>
+            <PasswordBox x:Name="PbConfirm" 
+                         Height="28" 
+                         VerticalContentAlignment="Center" 
+                         Margin="0,0,0,20"/>
+
+            <Button Content="Создать администратора" 
+                    Click="BtnCreateAdmin_Click" 
+                    Height="36" 
+                    Background="#27AE60" 
+                    Foreground="White" 
+                    FontWeight="Bold" 
+                    IsDefault="True"/>
+        </StackPanel>
+    </Grid>
+</Window>

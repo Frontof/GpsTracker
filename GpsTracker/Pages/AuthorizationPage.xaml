@@ -6,7 +6,7 @@
       xmlns:local="clr-namespace:GpsTracker.Pages"
       mc:Ignorable="d" 
       d:DesignHeight="450" d:DesignWidth="800"
-      Title="AuthorizationPage">
+      Title="AuthorizationPage" Loaded="Page_Loaded">
 
     <Grid Background="#F0F2F5">
         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="300" Background="White" Margin="20">

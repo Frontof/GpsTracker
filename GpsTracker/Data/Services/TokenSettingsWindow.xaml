@@ -1,0 +1,29 @@
+﻿<Window x:Class="GpsTracker.Data.Services.TokenSettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:GpsTracker.Data.Services"
+        mc:Ignorable="d"
+        Title="Настройка токена Telegram" 
+        Height="180" Width="400"
+        WindowStartupLocation="CenterOwner" 
+        ResizeMode="NoResize">
+    <Grid Margin="15">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="Введите API-токен Telegram бота:" FontWeight="Bold" Margin="0,0,0,8"/>
+
+        <TextBox x:Name="TbToken" Grid.Row="1" Height="28" VerticalContentAlignment="Center" Padding="4,0"/>
+
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Сохранить" Click="BtnSave_Click" Width="90" Height="28" IsDefault="True" Margin="0,0,8,0"/>
+            <Button Content="Отмена" Click="BtnCancel_Click" Width="90" Height="28" IsCancel="True"/>
+        </StackPanel>
+    </Grid>
+</Window>

@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows;
 using Telegram.Bot;
 using Telegram.Bot.Polling;
 using Telegram.Bot.Types;
@@ -27,6 +28,7 @@ namespace GpsTracker.Data.TBot
         public void Start()
         {
             _cts = new CancellationTokenSource();
+
 
             _botClient.StartReceiving(
                 HandleUpdateAsync,
@@ -376,6 +378,15 @@ namespace GpsTracker.Data.TBot
 
         private Task HandlePollingErrorAsync(ITelegramBotClient botClient, Exception exception, CancellationToken cancellationToken)
         {
+            Application.Current.Dispatcher.Invoke(() =>
+            {
+                MessageBox.Show(
+                    $"Ошибка Telegram Bot API:\n\n{exception}",
+                    "Ошибка бота",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            });
+
             return Task.CompletedTask;
         }
 

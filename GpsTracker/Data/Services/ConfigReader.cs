@@ -1,4 +1,5 @@
-﻿using Newtonsoft.Json.Linq;
+﻿using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -10,30 +11,53 @@ namespace GpsTracker.Data.Services
 {
     public static class ConfigReader
     {
-        // Динамический поиск файла в папке запуска
         private static readonly string ConfigPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "appsettings.json");
 
         public static string GetBotToken()
         {
             try
             {
-                // Проверяем физическое наличие файла в папке
                 if (!File.Exists(ConfigPath))
                 {
-                    // Если файла нет, возвращаем пустую строку, чтобы вызвать предупреждение в UI
                     return string.Empty;
                 }
 
                 string json = File.ReadAllText(ConfigPath);
                 JObject config = JObject.Parse(json);
 
-                // Извлекаем токен
                 return config["TelegramBot"]?["Token"]?.ToString() ?? string.Empty;
             }
             catch (Exception)
             {
                 return string.Empty;
             }
+        }
+
+        public static void SaveBotToken(string token)
+        {
+            JObject config;
+
+            if (File.Exists(ConfigPath))
+            {
+                string json = File.ReadAllText(ConfigPath);
+                config = string.IsNullOrWhiteSpace(json) ? new JObject() : JObject.Parse(json);
+            }
+            else
+            {
+                config = new JObject();
+            }
+
+            // Приведение через 'as' для полной совместимости с C# 7.3
+            JObject botSection = config["TelegramBot"] as JObject;
+            if (botSection == null)
+            {
+                botSection = new JObject();
+                config["TelegramBot"] = botSection;
+            }
+
+            botSection["Token"] = token;
+
+            File.WriteAllText(ConfigPath, config.ToString(Formatting.Indented));
         }
     }
 }
