@@ -27,9 +27,6 @@ using Color = System.Windows.Media.Color;
 
 namespace GpsTracker.Pages
 {
-    /// <summary>
-    /// Логика взаимодействия для MapPage.xaml
-    /// </summary>
     public partial class MapPage : Page
     {
         private Users _currentUser;
@@ -82,7 +79,7 @@ namespace GpsTracker.Pages
             _refreshTimer.Interval = TimeSpan.FromSeconds(5);
             _refreshTimer.Tick += (s, e) => UpdateMapMarkers();
             _refreshTimer.Start();
-            UpdateMapMarkers(); // Первый запуск
+            UpdateMapMarkers();
         }
 
         private void UpdateMapMarkers()
@@ -118,7 +115,7 @@ namespace GpsTracker.Pages
 
                 if (CbUsers != null && CbUsers.IsChecked == true)
                 {
-                    // Загружаем пользователей и все необходимые связи
+                    // Загружаем пользователей
                     var activeUsers = db.Users
                         .Include("UserPoint")
                         .Include("TaskUsers.Tasks.Towers")
@@ -134,7 +131,7 @@ namespace GpsTracker.Pages
 
                         Brush color = Brushes.Gray;
 
-                        // ПРОВЕРКА АКТУАЛЬНОСТИ ДАННЫХ (например, если нет обновлений дольше 10 минут)
+                        // Проверка актуальности
                         bool isDataStale = (DateTime.Now - (lastPos.UserPointDate ?? DateTime.MinValue)).TotalMinutes > 10;
 
                         if (isDataStale)
@@ -211,10 +208,8 @@ namespace GpsTracker.Pages
             }
         }
 
-        // Обработчики фильтров
         private void MapFilterChanged(object sender, RoutedEventArgs e) => UpdateMapMarkers();
-
-        // Навигация
+ 
         private void BtnAdmin_Click(object sender, RoutedEventArgs e)
         {
             NavigationService.Navigate(new AdminPage());
@@ -255,15 +250,14 @@ namespace GpsTracker.Pages
                 }
                 else
                 {
-                    _bot.Stop(); // Безопасная остановка, если есть такой метод
+                    _bot.Stop();
                     _bot = null;
 
                     BtnToggleBot.Content = "Запустить бота";
-                    BtnToggleBot.Background = PrimaryGreen; // Возвращаем исходный цвет #27AE60
+                    BtnToggleBot.Background = PrimaryGreen;
                     TxtBotStatus.Text = "Бот выключен";
                     TxtBotStatus.Foreground = Brushes.Gray;
 
-                    // Разблокируем настройки после остановки
                     BtnSettings.IsEnabled = true;
                 }
             }

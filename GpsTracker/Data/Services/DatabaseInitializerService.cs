@@ -35,7 +35,6 @@ namespace GpsTracker.Data.Services
         {
             bool needsSave = false;
 
-            // --- ЗАПОЛНЕНИЕ РОЛЕЙ ---
             if (!db.Roles.Any())
             {
                 db.Roles.Add(new Roles { RoleName = "Администратор" });
@@ -59,7 +58,6 @@ namespace GpsTracker.Data.Services
                 needsSave = true;
             }
 
-            // Сохраняем изменения в базу только если добавили что-то новое
             if (needsSave)
             {
                 db.SaveChanges();

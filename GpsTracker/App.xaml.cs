@@ -23,7 +23,6 @@ namespace GpsTracker
                 "GpsTracker"
             );
 
-            // Если папки еще нет — создаем её
             if (!Directory.Exists(appDataFolder))
             {
                 Directory.CreateDirectory(appDataFolder);

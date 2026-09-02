@@ -15,9 +15,6 @@ using System.Windows.Shapes;
 
 namespace GpsTracker.Pages
 {
-    /// <summary>
-    /// Логика взаимодействия для InitialAdminSetupWindow.xaml
-    /// </summary>
     public partial class InitialAdminSetupWindow : Window
     {
         public InitialAdminSetupWindow()
@@ -43,7 +40,6 @@ namespace GpsTracker.Pages
                 return;
             }
 
-            // Вызываем бизнес-логику одной строкой
             string errorMessage;
             if (UserService.CreateAdmin(login, password, out errorMessage))
             {

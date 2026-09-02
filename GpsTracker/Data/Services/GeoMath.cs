@@ -11,7 +11,6 @@ namespace GpsTracker.Data.Services
 {
     public static class GeoMath
     {
-        // Расчет расстояния по формуле Haversine (в метрах)
         public static double CalculateDistance(double lat1, double lon1, double lat2, double lon2)
         {
             var R = 6371e3; // Радиус Земли
@@ -28,7 +27,6 @@ namespace GpsTracker.Data.Services
             return R * c;
         }
 
-        // Создание визуального радиуса на карте
         public static GMapPolygon CreateCircle(double lat, double lon, double radiusMeters, Color color)
         {
             List<PointLatLng> points = new List<PointLatLng>();

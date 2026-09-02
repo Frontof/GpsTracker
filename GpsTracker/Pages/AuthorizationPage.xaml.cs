@@ -25,7 +25,6 @@ namespace GpsTracker.Pages
                 return;
             }
 
-            // Авторизация через сервисный слой с проверкой хеша
             Users user = UserService.Authenticate(login, password);
 
             if (user == null)
@@ -55,7 +54,6 @@ namespace GpsTracker.Pages
 
                 var setupWindow = new InitialAdminSetupWindow();
 
-                // Находим окно-владелец через текущую страницу
                 setupWindow.Owner = Window.GetWindow(this);
 
                 if (setupWindow.ShowDialog() != true)

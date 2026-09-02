@@ -22,7 +22,7 @@ namespace GpsTracker.Data.Services
             {
                 var db = ConnectObject.GetConnect();
 
-                // Ищем ID роли администратора (теперь мы точно знаем, что она уже есть в БД)
+                // Ищем ID роли администратора
                 var adminRole = db.Roles.FirstOrDefault(r => r.RoleName == "Администратор");
                 int roleId = adminRole != null ? adminRole.RoleID : 1;
 
@@ -62,7 +62,6 @@ namespace GpsTracker.Data.Services
 
             if (user == null) return null;
 
-            // Сверяем введенный пароль с хешем из БД
             if (SecurityService.VerifyPassword(password, user.UserPassword))
             {
                 return user;

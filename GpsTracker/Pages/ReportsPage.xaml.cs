@@ -22,9 +22,6 @@ using Paragraph = iTextSharp.text.Paragraph;
 
 namespace GpsTracker.Pages
 {
-    /// <summary>
-    /// Логика взаимодействия для ReportsPage.xaml
-    /// </summary>
     public partial class ReportsPage : Page
     {
         public ReportsPage()
@@ -62,7 +59,7 @@ namespace GpsTracker.Pages
 
                     DgTasksReport.ItemsSource = tasksReport;
 
-                    // 2. Время на задачах (остается без изменений)
+                    // 2. Время на задачах
                     var timeReport = db.UserPoint
                         .Where(p => p.UserPointDate >= start && p.UserPointDate <= end)
                         .Select(p => new {
@@ -125,13 +122,13 @@ namespace GpsTracker.Pages
                 Font fontBold = new Font(bf, 10, Font.BOLD);
                 Font fontTableHead = new Font(bf, 10, Font.BOLD, BaseColor.WHITE);
 
-                // --- ШАПКА ---
+                // Шапка
                 doc.Add(new Paragraph("АНАЛИТИЧЕСКИЙ ОТЧЕТ GPS TRACKER", fontTitle));
                 doc.Add(new Paragraph($"Период: {DpStart.SelectedDate:dd.MM.yyyy} - {DpEnd.SelectedDate:dd.MM.yyyy}", fontNormal));
                 doc.Add(new Paragraph($"Дата создания: {DateTime.Now:dd.MM.yyyy HH:mm}", fontNormal));
                 doc.Add(new Paragraph(" "));
 
-                // --- КРАТКАЯ СВОДКА ---
+                // Сводка
                 var totalTasks = DgTasksReport.Items.Count;
                 var totalTime = DgTimeReport.Items.Cast<dynamic>().Sum(x => (double)x.Время);
 
@@ -149,7 +146,7 @@ namespace GpsTracker.Pages
                     return cell;
                 }
 
-                // --- 1. Таблица выполненных задач ---
+                // Таблица выполненных задач
                 doc.Add(new Paragraph("1. Выполненные задачи", fontHeader));
                 doc.Add(new Paragraph(" "));
                 PdfPTable tableTasks = new PdfPTable(4);
@@ -169,7 +166,7 @@ namespace GpsTracker.Pages
                 }
                 doc.Add(tableTasks);
 
-                // --- 2. Таблица времени (с итоговой строкой) ---
+                // Таблица времени
                 doc.Add(new Paragraph("\n2. Время на задачах (по месяцам)", fontHeader));
                 doc.Add(new Paragraph(" "));
 
@@ -192,7 +189,7 @@ namespace GpsTracker.Pages
                     tableUsers.AddCell(new PdfPCell(new Phrase(item.СуммаВремя.ToString("F2"), fontNormal)));
                 }
 
-                // Строка ИТОГО
+                // Строка итого
                 PdfPCell cellTotal = new PdfPCell(new Phrase("ИТОГО ЗА ПЕРИОД", fontBold));
                 cellTotal.Colspan = 2; // Объединяем ячейки
                 cellTotal.HorizontalAlignment = Element.ALIGN_RIGHT;

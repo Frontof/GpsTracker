@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Data.Entity; // Обеспечивает работу метода .Load()
+using System.Data.Entity;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -47,8 +47,8 @@ namespace GpsTracker.Pages
                 // 3. Заполнение справочников для выпадающих списков (ComboBoxColumn)
                 colTaskType.ItemsSource = _db.TaskTypes.ToList();
                 colTower.ItemsSource = _db.Towers.ToList();
-                colPriority.ItemsSource = _db.Priorities.ToList();     // Для новой вкладки типов задач
-                colUserRole.ItemsSource = _db.Roles.ToList();         // Для выбора роли пользователя
+                colPriority.ItemsSource = _db.Priorities.ToList();   
+                colUserRole.ItemsSource = _db.Roles.ToList();       
 
                 if (dgTasks.Columns.FirstOrDefault(c => c.Header.ToString() == "Статус") is DataGridComboBoxColumn colStatus)
                 {
@@ -117,8 +117,6 @@ namespace GpsTracker.Pages
             }
         }
 
-        // --- УДАЛЕНИЕ ЗАПИСЕЙ ---
-
         private void BtnDeleteUser_Click(object sender, RoutedEventArgs e)
         {
             if (dgUsers.SelectedItem is Users user)
@@ -158,8 +156,6 @@ namespace GpsTracker.Pages
                 LoadAllData();
             }
         }
-
-        // --- НАЗНАЧЕНИЯ НА ЗАДАЧУ ---
 
         private void DgAssignTasks_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {

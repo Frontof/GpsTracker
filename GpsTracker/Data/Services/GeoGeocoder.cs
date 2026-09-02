@@ -56,7 +56,6 @@ namespace GpsTracker.Data.Services
                     if (!string.IsNullOrEmpty(state))
                         addressParts.Add(state);
 
-                    // Чтобы не писало "Нижний Новгород, Нижний Новгород"
                     if (!string.IsNullOrEmpty(city) && city != state)
                         addressParts.Add(city);
 
@@ -71,7 +70,6 @@ namespace GpsTracker.Data.Services
                     }
                     else if (!string.IsNullOrEmpty(localArea))
                     {
-                        // Если улицы нет, подставляем найденный ориентир
                         addressParts.Add(localArea);
                     }
 

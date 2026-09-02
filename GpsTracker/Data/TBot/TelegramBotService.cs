@@ -167,7 +167,7 @@ namespace GpsTracker.Data.TBot
                     }
                     else if (command == "✅ Завершить задачу")
                     {
-                        // Ищем активные задачи (статус не "Закрыта", т.е. не ID 3)
+                        // Ищем активные задачи 
                         var activeAssignments = db.TaskUsers
                             .Where(tu => tu.UserID == user.UserID && tu.Tasks.TaskStatusID != 3)
                             .ToList();
@@ -274,7 +274,6 @@ namespace GpsTracker.Data.TBot
                                         cancellationToken: cancellationToken);
                                 }
 
-                                // НАЧИСЛЕНИЕ ВРЕМЕНИ (внутри сегодняшнего дня)
                                 // Добавляем время, только если это не первая локация за день и интервал между пингами адекватный (меньше часа)
                                 if (existingPoint != null && minutesSinceLastUpdate > 0 && minutesSinceLastUpdate < 60)
                                 {
@@ -285,7 +284,6 @@ namespace GpsTracker.Data.TBot
                         }
                     }
 
-                    // СОХРАНЕНИЕ / ОБНОВЛЕНИЕ В БД
                     if (existingPoint != null)
                     {
                         // Если строка за сегодня уже существует — обновляем текущие координаты и время пинга
@@ -295,7 +293,7 @@ namespace GpsTracker.Data.TBot
                     }
                     else
                     {
-                        // Если записи за сегодня ЕЩЕ НЕТ (наступил новый день) — создаем НОВУЮ строку в таблице
+                        // Если записи за сегодня  — создаем строку в таблице
                         var newPoint = new UserPoint
                         {
                             UserID = user.UserID,
@@ -372,7 +370,6 @@ namespace GpsTracker.Data.TBot
                 }
             }
 
-            // Обязательно отвечаем Telegram, что мы обработали нажатие
             await botClient.AnswerCallbackQuery(callbackQuery.Id, cancellationToken: cancellationToken);
         }
 

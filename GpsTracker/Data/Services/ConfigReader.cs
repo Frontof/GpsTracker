@@ -47,7 +47,6 @@ namespace GpsTracker.Data.Services
                 config = new JObject();
             }
 
-            // Приведение через 'as' для полной совместимости с C# 7.3
             JObject botSection = config["TelegramBot"] as JObject;
             if (botSection == null)
             {

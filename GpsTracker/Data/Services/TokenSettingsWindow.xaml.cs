@@ -21,7 +21,6 @@ namespace GpsTracker.Data.Services
         {
             InitializeComponent();
 
-            // Подгружаем существующий токен из конфига при открытии
             TbToken.Text = ConfigReader.GetBotToken() ?? string.Empty;
         }
 
@@ -37,7 +36,6 @@ namespace GpsTracker.Data.Services
 
             try
             {
-                // Вызов метода из вашего существующего класса
                 GpsTracker.Data.Services.ConfigReader.SaveBotToken(newToken);
 
                 MessageBox.Show("Токен успешно сохранен!", "Успех", MessageBoxButton.OK, MessageBoxImage.Information);
